@@ -102,7 +102,11 @@ export default function App() {
                 </div>
               }
             >
-              <ProfilePage perfil={perfil} onProfileUpdated={setPerfil} />
+              <ProfilePage
+                perfil={perfil}
+                onProfileUpdated={setPerfil}
+                onPasswordReset={() => setRuta('catalogo')}
+              />
             </Suspense>
           )}
           {ruta === 'admin' && perfil?.rol === 'admin' && (

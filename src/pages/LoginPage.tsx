@@ -19,6 +19,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   const [esperandoCodigo, setEsperandoCodigo] = useState(false);
   const [modoRecuperacion, setModoRecuperacion] = useState(false);
   const [codigoRecuperacionEnviado, setCodigoRecuperacionEnviado] = useState(false);
+  const [codigoRecuperacionValidado, setCodigoRecuperacionValidado] = useState(false);
   const [nombre, setNombre] = useState('');
   const [apellido, setApellido] = useState('');
   const [genero, setGenero] = useState('');
@@ -206,6 +207,8 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
         setError(mensajeDeErrorAuth(resetError.message));
       } else {
         setCodigoRecuperacionEnviado(true);
+        setCodigoRecuperacionValidado(false);
+        setCodigoRecuperacion('');
         setMensaje(`Si existe una cuenta con ese correo, recibirás un código en ${email.trim()}.`);
       }
     } catch {
@@ -215,18 +218,10 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
     }
   };
 
-  const handleConfirmarRecuperacion = async (event: FormEvent) => {
+  const handleValidarCodigoRecuperacion = async (event: FormEvent) => {
     event.preventDefault();
     if (codigoRecuperacion.length !== 6 && codigoRecuperacion.length !== 8) {
       setError('Ingresá el código que recibiste por correo.');
-      return;
-    }
-    if (passwordRecuperacion.length < 6) {
-      setError('La contraseña nueva debe tener al menos 6 caracteres.');
-      return;
-    }
-    if (passwordRecuperacion !== confirmarRecuperacion) {
-      setError('Las contraseñas nuevas no coinciden.');
       return;
     }
 
@@ -244,9 +239,35 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
         return;
       }
 
+      setCodigoRecuperacionValidado(true);
+      setPasswordRecuperacion('');
+      setConfirmarRecuperacion('');
+      setMensaje('Código confirmado. Ahora elegí una contraseña nueva.');
+    } catch {
+      setError('No pudimos verificar el código. Revisá tu conexión e intentá nuevamente.');
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const handleGuardarPasswordRecuperacion = async (event: FormEvent) => {
+    event.preventDefault();
+    if (passwordRecuperacion.length < 6) {
+      setError('La contraseña nueva debe tener al menos 6 caracteres.');
+      return;
+    }
+    if (passwordRecuperacion !== confirmarRecuperacion) {
+      setError('Las contraseñas nuevas no coinciden.');
+      return;
+    }
+
+    setCargando(true);
+    setError(null);
+    setMensaje(null);
+    try {
       const { error: updateError } = await supabase.auth.updateUser({ password: passwordRecuperacion });
       if (updateError) {
-        setError(`El código se validó, pero no se pudo cambiar la contraseña: ${updateError.message}`);
+        setError(`No se pudo cambiar la contraseña: ${updateError.message}`);
         return;
       }
       onAuthSuccess();
@@ -260,6 +281,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   const abrirRecuperacion = () => {
     setModoRecuperacion(true);
     setCodigoRecuperacionEnviado(false);
+    setCodigoRecuperacionValidado(false);
     setCodigoRecuperacion('');
     setPasswordRecuperacion('');
     setConfirmarRecuperacion('');
@@ -270,6 +292,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   const volverAInicioSesion = () => {
     setModoRecuperacion(false);
     setCodigoRecuperacionEnviado(false);
+    setCodigoRecuperacionValidado(false);
     setCodigoRecuperacion('');
     setPasswordRecuperacion('');
     setConfirmarRecuperacion('');
@@ -313,16 +336,20 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
               {esperandoCodigo
                 ? 'Revisá tu correo'
                 : modoRecuperacion
-                  ? codigoRecuperacionEnviado ? 'Ingresá el código' : 'Recuperar contraseña'
+                  ? codigoRecuperacionValidado
+                    ? 'Elegí una contraseña nueva'
+                    : codigoRecuperacionEnviado ? 'Confirmá el código' : 'Recuperar contraseña'
                   : modoRegistro ? 'Crear cuenta' : 'Iniciar sesión'}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-neutral-500">
               {esperandoCodigo
                 ? 'Te enviamos un código para confirmar tu cuenta.'
                 : modoRecuperacion
-                  ? codigoRecuperacionEnviado
-                    ? 'Ingresá el código que te enviamos y elegí una contraseña nueva.'
-                    : 'Ingresá el correo asociado a tu cuenta y te enviaremos un código.'
+                  ? codigoRecuperacionValidado
+                    ? 'Tu correo está confirmado. Creá una contraseña nueva para volver a entrar.'
+                    : codigoRecuperacionEnviado
+                      ? 'Ingresá el código del correo para continuar.'
+                      : 'Ingresá el correo asociado a tu cuenta y te enviaremos un código.'
                   : modoRegistro
                     ? 'Registrate para guardar el historial de tus pedidos.'
                     : 'Ingresá para ver tus pedidos o administrar la tienda.'}
@@ -394,8 +421,31 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
               </div>
             </form>
           ) : modoRecuperacion ? (
-            <form onSubmit={codigoRecuperacionEnviado ? handleConfirmarRecuperacion : solicitarCodigoRecuperacion} className="space-y-5">
+            <form
+              onSubmit={
+                !codigoRecuperacionEnviado
+                  ? solicitarCodigoRecuperacion
+                  : codigoRecuperacionValidado
+                    ? handleGuardarPasswordRecuperacion
+                    : handleValidarCodigoRecuperacion
+              }
+              className="space-y-5"
+            >
               {mensaje && <p role="status" className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm leading-relaxed text-neutral-700">{mensaje}</p>}
+              {codigoRecuperacionEnviado && (
+                <ol aria-label="Pasos para recuperar la contraseña" className="grid grid-cols-2 gap-2">
+                  {[{ label: 'Confirmar código', activo: !codigoRecuperacionValidado }, { label: 'Nueva contraseña', activo: codigoRecuperacionValidado }].map((paso, index) => (
+                    <li key={paso.label} className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border px-2 text-center text-xs font-medium sm:text-sm ${
+                      paso.activo ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-200 bg-neutral-50 text-neutral-500'
+                    }`}>
+                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${
+                        paso.activo ? 'bg-white/15' : 'bg-neutral-200 text-neutral-600'
+                      }`}>{index + 1}</span>
+                      {paso.label}
+                    </li>
+                  ))}
+                </ol>
+              )}
               <div>
                 <label htmlFor="email-recuperacion" className="mb-2 block text-sm font-medium text-neutral-800">Correo electrónico</label>
                 <input
@@ -410,23 +460,25 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                   className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-base text-neutral-950 read-only:bg-neutral-50 read-only:text-neutral-500 focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
                 />
               </div>
-              {codigoRecuperacionEnviado && (
+              {codigoRecuperacionEnviado && !codigoRecuperacionValidado && (
+                <div>
+                  <label htmlFor="codigo-recuperacion-login" className="mb-2 block text-sm font-medium text-neutral-800">Código del correo</label>
+                  <input
+                    id="codigo-recuperacion-login"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}|[0-9]{8}"
+                    required
+                    value={codigoRecuperacion}
+                    onChange={(event) => setCodigoRecuperacion(event.target.value.replace(/\D/g, '').slice(0, 8))}
+                    placeholder="Copiá el código del correo"
+                    className="h-14 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-4 text-center font-mono text-xl tracking-[0.3em] focus:border-neutral-950 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-950"
+                  />
+                </div>
+              )}
+              {codigoRecuperacionValidado && (
                 <>
-                  <div>
-                    <label htmlFor="codigo-recuperacion-login" className="mb-2 block text-sm font-medium text-neutral-800">Código del correo</label>
-                    <input
-                      id="codigo-recuperacion-login"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      pattern="[0-9]{6}|[0-9]{8}"
-                      required
-                      value={codigoRecuperacion}
-                      onChange={(event) => setCodigoRecuperacion(event.target.value.replace(/\D/g, '').slice(0, 8))}
-                      placeholder="Copiá el código del correo"
-                      className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-center font-mono text-lg tracking-[0.3em] focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
-                    />
-                  </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label htmlFor="password-recuperacion-login" className="mb-2 block text-sm font-medium text-neutral-800">Nueva contraseña</label>
@@ -442,13 +494,19 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
               {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
               <button
                 type="submit"
-                disabled={cargando || (codigoRecuperacionEnviado && (codigoRecuperacion.length !== 6 && codigoRecuperacion.length !== 8))}
+                disabled={cargando || (codigoRecuperacionEnviado && !codigoRecuperacionValidado && (codigoRecuperacion.length !== 6 && codigoRecuperacion.length !== 8))}
                 className="h-12 w-full rounded-xl bg-neutral-950 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-50"
               >
-                {cargando ? 'Procesando...' : codigoRecuperacionEnviado ? 'Restablecer contraseña' : 'Enviar código'}
+                {cargando
+                  ? 'Procesando...'
+                  : !codigoRecuperacionEnviado
+                    ? 'Enviar código'
+                    : codigoRecuperacionValidado
+                      ? 'Guardar nueva contraseña'
+                      : 'Confirmar código'}
               </button>
               <div className="border-t border-neutral-200 pt-4 text-center">
-                {codigoRecuperacionEnviado && (
+                {codigoRecuperacionEnviado && !codigoRecuperacionValidado && (
                   <button type="button" disabled={cargando} onClick={solicitarCodigoRecuperacion} className="min-h-10 rounded-lg px-3 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 disabled:opacity-50">
                     Reenviar código
                   </button>
