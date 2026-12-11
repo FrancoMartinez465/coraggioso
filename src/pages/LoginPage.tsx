@@ -32,6 +32,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   const [cargando, setCargando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const codigoValido = codigoOtp.length === 6 || codigoOtp.length === 8;
 
   const iniciarConGoogle = async () => {
     setCargando(true);
@@ -195,7 +196,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-neutral-500">
               {esperandoCodigo
-                ? 'Ingresá el código de seis dígitos que te enviamos para activar tu cuenta.'
+                ? 'Ingresá el código que te enviamos para activar tu cuenta.'
                 : modoRegistro
                 ? 'Registrate para guardar el historial de tus pedidos.'
                 : 'Ingresá para ver tus pedidos o administrar la tienda.'}
@@ -218,18 +219,19 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                   type="text"
                   inputMode="numeric"
                   autoComplete="one-time-code"
-                  pattern="[0-9]{6}"
+                  pattern="[0-9]{6}|[0-9]{8}"
                   required
                   value={codigoOtp}
-                  onChange={(e) => setCodigoOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="••••••"
+                  onChange={(e) => setCodigoOtp(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                  placeholder="••••••••"
                   className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-center font-mono text-lg tracking-[0.4em] text-neutral-950 placeholder:text-neutral-300 transition focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
                 />
+                <p className="mt-1.5 text-xs text-neutral-500">Aceptamos códigos de 6 u 8 dígitos.</p>
               </div>
               {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
               <button
                 type="submit"
-                disabled={cargando || codigoOtp.length !== 6}
+                disabled={cargando || !codigoValido}
                 className="h-12 w-full rounded-xl bg-neutral-950 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {cargando ? 'Verificando...' : 'Confirmar y entrar'}
