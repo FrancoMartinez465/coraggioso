@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { supabase } from '../lib/supabase';
+import { mensajeDeErrorAuth } from '../lib/authError';
 
 interface LoginPageProps {
   onAuthSuccess: () => void;
@@ -13,20 +14,11 @@ const opcionesGenero = [
   { value: 'Prefiero no decirlo', label: 'Prefiero no decirlo' },
 ] as const;
 
-function mensajeDeErrorAuth(mensaje: string) {
-  const normalizado = mensaje.toLowerCase();
-  if (
-    normalizado.includes('email rate limit exceeded') ||
-    normalizado.includes('over_email_send_rate_limit')
-  ) {
-    return 'Supabase limitó temporalmente el envío de códigos. Esperá antes de volver a intentarlo o configurá un SMTP propio.';
-  }
-  return mensaje;
-}
-
 export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   const [modoRegistro, setModoRegistro] = useState(false);
   const [esperandoCodigo, setEsperandoCodigo] = useState(false);
+  const [modoRecuperacion, setModoRecuperacion] = useState(false);
+  const [codigoRecuperacionEnviado, setCodigoRecuperacionEnviado] = useState(false);
   const [nombre, setNombre] = useState('');
   const [apellido, setApellido] = useState('');
   const [genero, setGenero] = useState('');
@@ -38,6 +30,9 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [mostrarConfirmarPassword, setMostrarConfirmarPassword] = useState(false);
   const [codigoOtp, setCodigoOtp] = useState('');
+  const [codigoRecuperacion, setCodigoRecuperacion] = useState('');
+  const [passwordRecuperacion, setPasswordRecuperacion] = useState('');
+  const [confirmarRecuperacion, setConfirmarRecuperacion] = useState('');
   const [cargando, setCargando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -200,6 +195,88 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
     }
   };
 
+  const solicitarCodigoRecuperacion = async (event: FormEvent) => {
+    event.preventDefault();
+    setCargando(true);
+    setError(null);
+    setMensaje(null);
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim());
+      if (resetError) {
+        setError(mensajeDeErrorAuth(resetError.message));
+      } else {
+        setCodigoRecuperacionEnviado(true);
+        setMensaje(`Si existe una cuenta con ese correo, recibirás un código en ${email.trim()}.`);
+      }
+    } catch {
+      setError('No pudimos solicitar el código. Revisá tu conexión e intentá nuevamente.');
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const handleConfirmarRecuperacion = async (event: FormEvent) => {
+    event.preventDefault();
+    if (codigoRecuperacion.length !== 6 && codigoRecuperacion.length !== 8) {
+      setError('Ingresá el código que recibiste por correo.');
+      return;
+    }
+    if (passwordRecuperacion.length < 6) {
+      setError('La contraseña nueva debe tener al menos 6 caracteres.');
+      return;
+    }
+    if (passwordRecuperacion !== confirmarRecuperacion) {
+      setError('Las contraseñas nuevas no coinciden.');
+      return;
+    }
+
+    setCargando(true);
+    setError(null);
+    setMensaje(null);
+    try {
+      const { data, error: verifyError } = await supabase.auth.verifyOtp({
+        email: email.trim(),
+        token: codigoRecuperacion,
+        type: 'recovery',
+      });
+      if (verifyError || !data.session) {
+        setError('El código no es válido o venció. Revisalo e intentá nuevamente.');
+        return;
+      }
+
+      const { error: updateError } = await supabase.auth.updateUser({ password: passwordRecuperacion });
+      if (updateError) {
+        setError(`El código se validó, pero no se pudo cambiar la contraseña: ${updateError.message}`);
+        return;
+      }
+      onAuthSuccess();
+    } catch {
+      setError('Ocurrió un error al restablecer la contraseña. Intentá nuevamente.');
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const abrirRecuperacion = () => {
+    setModoRecuperacion(true);
+    setCodigoRecuperacionEnviado(false);
+    setCodigoRecuperacion('');
+    setPasswordRecuperacion('');
+    setConfirmarRecuperacion('');
+    setError(null);
+    setMensaje(null);
+  };
+
+  const volverAInicioSesion = () => {
+    setModoRecuperacion(false);
+    setCodigoRecuperacionEnviado(false);
+    setCodigoRecuperacion('');
+    setPasswordRecuperacion('');
+    setConfirmarRecuperacion('');
+    setError(null);
+    setMensaje(null);
+  };
+
   return (
     <section className="min-h-[calc(100svh-104px)] bg-neutral-50 sm:min-h-[calc(100svh-72px)]">
       <div className={`mx-auto grid min-h-[inherit] max-w-6xl items-center gap-10 px-5 py-10 sm:px-8 sm:py-14 lg:gap-20 ${
@@ -224,8 +301,8 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
         </div>
 
         <div className="w-full rounded-2xl border border-neutral-200 bg-white p-6 shadow-[0_12px_40px_rgba(0,0,0,0.04)] sm:p-8">
-          <div className={`mb-7 ${esperandoCodigo ? 'text-center' : ''}`}>
-            {esperandoCodigo && (
+          <div className={`mb-7 ${esperandoCodigo || modoRecuperacion ? 'text-center' : ''}`}>
+            {(esperandoCodigo || modoRecuperacion) && (
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-700">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-6 w-6">
                   <path d="M3.75 6.75 12 13l8.25-6.25M5.25 5.25h13.5A1.5 1.5 0 0 1 20.25 6.75v10.5a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5V6.75a1.5 1.5 0 0 1 1.5-1.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -233,14 +310,22 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
               </div>
             )}
             <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">
-              {esperandoCodigo ? 'Revisá tu correo' : modoRegistro ? 'Crear cuenta' : 'Iniciar sesión'}
+              {esperandoCodigo
+                ? 'Revisá tu correo'
+                : modoRecuperacion
+                  ? codigoRecuperacionEnviado ? 'Ingresá el código' : 'Recuperar contraseña'
+                  : modoRegistro ? 'Crear cuenta' : 'Iniciar sesión'}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-neutral-500">
               {esperandoCodigo
                 ? 'Te enviamos un código para confirmar tu cuenta.'
-                : modoRegistro
-                ? 'Registrate para guardar el historial de tus pedidos.'
-                : 'Ingresá para ver tus pedidos o administrar la tienda.'}
+                : modoRecuperacion
+                  ? codigoRecuperacionEnviado
+                    ? 'Ingresá el código que te enviamos y elegí una contraseña nueva.'
+                    : 'Ingresá el correo asociado a tu cuenta y te enviaremos un código.'
+                  : modoRegistro
+                    ? 'Registrate para guardar el historial de tus pedidos.'
+                    : 'Ingresá para ver tus pedidos o administrar la tienda.'}
             </p>
           </div>
 
@@ -306,6 +391,71 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                     Volver al registro
                   </button>
                 </div>
+              </div>
+            </form>
+          ) : modoRecuperacion ? (
+            <form onSubmit={codigoRecuperacionEnviado ? handleConfirmarRecuperacion : solicitarCodigoRecuperacion} className="space-y-5">
+              {mensaje && <p role="status" className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm leading-relaxed text-neutral-700">{mensaje}</p>}
+              <div>
+                <label htmlFor="email-recuperacion" className="mb-2 block text-sm font-medium text-neutral-800">Correo electrónico</label>
+                <input
+                  id="email-recuperacion"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  readOnly={codigoRecuperacionEnviado}
+                  placeholder="nombre@ejemplo.com"
+                  className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-base text-neutral-950 read-only:bg-neutral-50 read-only:text-neutral-500 focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
+                />
+              </div>
+              {codigoRecuperacionEnviado && (
+                <>
+                  <div>
+                    <label htmlFor="codigo-recuperacion-login" className="mb-2 block text-sm font-medium text-neutral-800">Código del correo</label>
+                    <input
+                      id="codigo-recuperacion-login"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="[0-9]{6}|[0-9]{8}"
+                      required
+                      value={codigoRecuperacion}
+                      onChange={(event) => setCodigoRecuperacion(event.target.value.replace(/\D/g, '').slice(0, 8))}
+                      placeholder="Copiá el código del correo"
+                      className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-center font-mono text-lg tracking-[0.3em] focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
+                    />
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="password-recuperacion-login" className="mb-2 block text-sm font-medium text-neutral-800">Nueva contraseña</label>
+                      <input id="password-recuperacion-login" type="password" autoComplete="new-password" minLength={6} required value={passwordRecuperacion} onChange={(event) => setPasswordRecuperacion(event.target.value)} placeholder="Mínimo 6 caracteres" className="h-12 w-full rounded-xl border border-neutral-300 px-4 text-base focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950" />
+                    </div>
+                    <div>
+                      <label htmlFor="confirmar-recuperacion-login" className="mb-2 block text-sm font-medium text-neutral-800">Confirmar nueva contraseña</label>
+                      <input id="confirmar-recuperacion-login" type="password" autoComplete="new-password" minLength={6} required value={confirmarRecuperacion} onChange={(event) => setConfirmarRecuperacion(event.target.value)} placeholder="Repetí la contraseña" className="h-12 w-full rounded-xl border border-neutral-300 px-4 text-base focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950" />
+                    </div>
+                  </div>
+                </>
+              )}
+              {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+              <button
+                type="submit"
+                disabled={cargando || (codigoRecuperacionEnviado && (codigoRecuperacion.length !== 6 && codigoRecuperacion.length !== 8))}
+                className="h-12 w-full rounded-xl bg-neutral-950 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-50"
+              >
+                {cargando ? 'Procesando...' : codigoRecuperacionEnviado ? 'Restablecer contraseña' : 'Enviar código'}
+              </button>
+              <div className="border-t border-neutral-200 pt-4 text-center">
+                {codigoRecuperacionEnviado && (
+                  <button type="button" disabled={cargando} onClick={solicitarCodigoRecuperacion} className="min-h-10 rounded-lg px-3 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 disabled:opacity-50">
+                    Reenviar código
+                  </button>
+                )}
+                <button type="button" disabled={cargando} onClick={volverAInicioSesion} className="min-h-10 rounded-lg px-3 text-sm text-neutral-600 hover:bg-neutral-100 disabled:opacity-50">
+                  Volver a iniciar sesión
+                </button>
               </div>
             </form>
           ) : (
@@ -514,6 +664,15 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
               </form>
 
               <div className="mt-6 border-t border-neutral-200 pt-5 text-center">
+                {!modoRegistro && (
+                  <button
+                    type="button"
+                    onClick={abrirRecuperacion}
+                    className="mb-3 min-h-10 px-3 text-sm font-semibold text-neutral-700 underline underline-offset-4 hover:text-neutral-950"
+                  >
+                    Olvidé mi contraseña
+                  </button>
+                )}
                 <p className="text-sm text-neutral-600">
                   {modoRegistro ? '¿Ya tenés cuenta?' : '¿Todavía no tenés cuenta?'}
                 </p>

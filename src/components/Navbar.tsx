@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Perfil } from '../lib/supabase';
 import { useCart } from '../context/CartContext';
 
-export type RutaApp = 'catalogo' | 'checkout' | 'pedidos' | 'login' | 'admin';
+export type RutaApp = 'catalogo' | 'checkout' | 'pedidos' | 'perfil' | 'login' | 'admin';
 
 interface NavbarProps {
   rutaActual: RutaApp;
@@ -81,9 +81,11 @@ export function Navbar({ rutaActual, onNavigate, perfil, onLogout }: NavbarProps
               >
                 <span
                   aria-hidden="true"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-950 text-sm font-semibold text-white"
+                  className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-neutral-950 text-sm font-semibold text-white"
                 >
-                  {inicialPerfil}
+                  {perfil.avatar_url ? (
+                    <img src={perfil.avatar_url} alt="" className="h-full w-full object-cover" />
+                  ) : inicialPerfil}
                 </span>
                 <span className="hidden max-w-32 truncate font-medium sm:inline">
                   {perfil.nombre || 'Mi cuenta'}
@@ -100,6 +102,15 @@ export function Navbar({ rutaActual, onNavigate, perfil, onLogout }: NavbarProps
                   <p className="mt-1 truncate text-xs text-neutral-500">{perfil.email}</p>
                 </div>
                 <div className="p-2">
+                  <button
+                    type="button"
+                    onClick={() => navegarDesdeMenu('perfil')}
+                    className={`min-h-11 w-full rounded-lg px-3 text-left text-sm transition hover:bg-neutral-100 hover:text-neutral-950 ${
+                      rutaActual === 'perfil' ? 'font-semibold text-neutral-950' : 'text-neutral-700'
+                    }`}
+                  >
+                    Editar perfil
+                  </button>
                   <button
                     type="button"
                     onClick={() => navegarDesdeMenu('pedidos')}

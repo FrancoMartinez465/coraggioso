@@ -13,6 +13,9 @@ const LoginPage = lazy(() =>
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then(({ AdminPage: page }) => ({ default: page }))
 );
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage').then(({ ProfilePage: page }) => ({ default: page }))
+);
 
 export default function App() {
   const [ruta, setRuta] = useState<RutaApp>('catalogo');
@@ -29,7 +32,7 @@ export default function App() {
 
       const { data } = await supabase
         .from('perfiles')
-        .select('id, email, nombre, telefono, direccion, rol')
+        .select('id, email, nombre, telefono, direccion, avatar_url, rol')
         .eq('id', usuarioId)
         .single();
 
@@ -91,6 +94,17 @@ export default function App() {
             </Suspense>
           )}
           {ruta === 'pedidos' && perfil && <OrdersHistoryPage perfil={perfil} />}
+          {ruta === 'perfil' && perfil && (
+            <Suspense
+              fallback={
+                <div role="status" className="px-5 py-12 text-center text-sm text-neutral-500">
+                  Cargando perfil...
+                </div>
+              }
+            >
+              <ProfilePage perfil={perfil} onProfileUpdated={setPerfil} />
+            </Suspense>
+          )}
           {ruta === 'admin' && perfil?.rol === 'admin' && (
             <Suspense
               fallback={

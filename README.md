@@ -52,6 +52,22 @@ npm run build
 
 - La base de datos debe contar con las tablas utilizadas por la aplicación: `perfiles`, `productos`, `variantes`, `pedidos` y `pedido_items`, junto con sus políticas de acceso.
 - Creá el bucket de Storage `prendas` y configurá sus políticas para permitir la lectura de imágenes y restringir las cargas a administradores.
+- El editor de perfil requiere la columna `avatar_url` en `public.perfiles` y un bucket público `avatars`. Para que las cuentas no puedan cambiar su propio rol, ejecutá este ajuste de permisos (la política RLS de actualización propia debe seguir activa):
+
+  ```sql
+  revoke update on table public.perfiles from authenticated;
+  grant update (nombre, avatar_url) on table public.perfiles to authenticated;
+  ```
+
+  Las políticas del bucket deben permitir lectura pública y escrituras únicamente en la carpeta cuyo nombre coincide con `auth.uid()`.
+- Usá el mismo formato visual en las plantillas **Confirm signup** y **Reset Password**. En **Reset Password**, adaptá el texto y conservá `{{ .Token }}` para que la recuperación permita ingresar el código:
+
+  ```html
+  <h2>Restablecé tu contraseña</h2>
+  <p>Ingresá este código en Coraggioso para crear una contraseña nueva:</p>
+  <p style="font-size: 24px; letter-spacing: 4px"><strong>{{ .Token }}</strong></p>
+  <p>Si no solicitaste restablecer tu contraseña, ignorá este correo.</p>
+  ```
 - Habilitá la confirmación de correo para el proveedor Email. En la plantilla **Confirm signup**, incluí `{{ .Token }}` para enviar el código; la pantalla acepta códigos de 6 u 8 dígitos.
 - El acceso con email se realiza con correo y contraseña. El nombre de usuario se completa automáticamente con el nombre y apellido, y no se utiliza como credencial.
 - El rol se administra en el perfil de Supabase; no se solicita ni se asigna desde el formulario público de registro.

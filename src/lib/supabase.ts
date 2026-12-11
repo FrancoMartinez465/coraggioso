@@ -16,6 +16,7 @@ export interface Perfil {
   nombre: string | null;
   telefono: string | null;
   direccion: string | null;
+  avatar_url: string | null;
   rol: RolUsuario;
 }
 
