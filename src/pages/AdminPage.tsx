@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase, type EstadoPedido, type Producto } from '../lib/supabase';
 
 interface PedidoAdmin {
@@ -29,14 +29,16 @@ export function AdminPage() {
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [precio, setPrecio] = useState('');
-  const [talle, setTalle] = useState('M');
-  const [color, setColor] = useState('Negro');
-  const [stock, setStock] = useState('5');
+  const [talle, setTalle] = useState('');
+  const [color, setColor] = useState('');
+  const [stock, setStock] = useState('');
   const [archivo, setArchivo] = useState<File | null>(null);
+  const archivoRef = useRef<HTMLInputElement>(null);
   const [guardando, setGuardando] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const cargarTodo = async () => {
+  const cargarTodo = async (estaActivo: () => boolean = () => true) => {
     const [{ data: peds }, { data: prods }] = await Promise.all([
       supabase
         .from('pedidos')
@@ -47,67 +49,131 @@ export function AdminPage() {
         .select('id, nombre, descripcion, precio, imagen_url, activo, variantes(id, producto_id, talle, color, stock)')
         .order('created_at', { ascending: false }),
     ]);
+    if (!estaActivo()) return;
     setPedidos((peds as PedidoAdmin[]) ?? []);
     setProductos((prods as Producto[]) ?? []);
   };
 
   useEffect(() => {
-    cargarTodo();
+    let activo = true;
+    const inicializacion = window.setTimeout(() => {
+      void cargarTodo(() => activo);
+    }, 0);
+
+    return () => {
+      activo = false;
+      window.clearTimeout(inicializacion);
+    };
   }, []);
 
   const crearProducto = async (e: FormEvent) => {
     e.preventDefault();
     if (!archivo) {
-      setMsg('Seleccioná una foto de la prenda.');
+      setMsg(null);
+      setError('Seleccioná una foto de la prenda.');
       return;
     }
+
+    const precioNumerico = Number(precio);
+    const stockNumerico = Number(stock);
+    if (
+      !nombre.trim() ||
+      !color.trim() ||
+      precio.trim() === '' ||
+      !Number.isFinite(precioNumerico) ||
+      precioNumerico < 0 ||
+      stock.trim() === '' ||
+      !Number.isInteger(stockNumerico) ||
+      stockNumerico < 0
+    ) {
+      setMsg(null);
+      setError('Completá nombre, precio, color y stock con valores válidos.');
+      return;
+    }
+
     setGuardando(true);
     setMsg(null);
+    setError(null);
 
-    const ext = archivo.name.split('.').pop() || 'jpg';
-    const filePath = `${crypto.randomUUID()}.${ext}`;
+    try {
+      const ext = archivo.name.split('.').pop() || 'jpg';
+      const filePath = `${crypto.randomUUID()}.${ext}`;
 
-    const { error: upErr } = await supabase.storage.from('prendas').upload(filePath, archivo);
-    if (upErr) {
-      setMsg('Error al subir imagen: ' + upErr.message);
+      const { error: upErr } = await supabase.storage.from('prendas').upload(filePath, archivo);
+      if (upErr) {
+        setError(`No se pudo subir la foto: ${upErr.message}`);
+        return;
+      }
+
+      const { data: pubUrl } = supabase.storage.from('prendas').getPublicUrl(filePath);
+
+      const { data: prod, error: prodErr } = await supabase
+        .from('productos')
+        .insert({
+          nombre: nombre.trim(),
+          descripcion: descripcion.trim() || null,
+          precio: precioNumerico,
+          imagen_url: pubUrl.publicUrl,
+          activo: true,
+        })
+        .select('id')
+        .single();
+
+      if (prodErr || !prod) {
+        const { error: cleanupErr } = await supabase.storage.from('prendas').remove([filePath]);
+        const detalle = prodErr?.message ?? 'No se recibió el producto creado.';
+        setError(
+          cleanupErr
+            ? `No se pudo guardar la prenda: ${detalle}. Tampoco se pudo limpiar la foto: ${cleanupErr.message}`
+            : `No se pudo guardar la prenda: ${detalle}`
+        );
+        return;
+      }
+
+      const { error: varianteErr } = await supabase.from('variantes').insert({
+        producto_id: prod.id,
+        talle: talle.trim().toUpperCase() || 'ÚNICO',
+        color: color.trim(),
+        stock: stockNumerico,
+      });
+
+      if (varianteErr) {
+        const { error: rollbackErr } = await supabase
+          .from('productos')
+          .delete()
+          .eq('id', prod.id);
+
+        if (rollbackErr) {
+          setError(
+            `No se pudo guardar el talle, color y stock (${varianteErr.message}). El producto quedó creado porque no se pudo revertir: ${rollbackErr.message}`
+          );
+          return;
+        }
+
+        const { error: cleanupErr } = await supabase.storage.from('prendas').remove([filePath]);
+        setError(
+          cleanupErr
+            ? `No se pudo guardar la variante: ${varianteErr.message}. La publicación se canceló, pero no se pudo limpiar la foto: ${cleanupErr.message}`
+            : `No se pudo guardar la variante: ${varianteErr.message}. La publicación se canceló.`
+        );
+        return;
+      }
+
+      setNombre('');
+      setDescripcion('');
+      setPrecio('');
+      setTalle('');
+      setColor('');
+      setStock('');
+      setArchivo(null);
+      if (archivoRef.current) archivoRef.current.value = '';
+      setMsg('Prenda publicada correctamente.');
+      void cargarTodo();
+    } catch {
+      setError('Ocurrió un error al publicar la prenda. Revisá la conexión e intentá nuevamente.');
+    } finally {
       setGuardando(false);
-      return;
     }
-
-    const { data: pubUrl } = supabase.storage.from('prendas').getPublicUrl(filePath);
-
-    const { data: prod, error: prodErr } = await supabase
-      .from('productos')
-      .insert({
-        nombre: nombre.trim(),
-        descripcion: descripcion.trim() || null,
-        precio: Number(precio),
-        imagen_url: pubUrl.publicUrl,
-        activo: true,
-      })
-      .select('id')
-      .single();
-
-    if (prodErr || !prod) {
-      setMsg('Error al guardar producto.');
-      setGuardando(false);
-      return;
-    }
-
-    await supabase.from('variantes').insert({
-      producto_id: prod.id,
-      talle: talle.trim().toUpperCase(),
-      color: color.trim() || 'Único',
-      stock: Number(stock),
-    });
-
-    setNombre('');
-    setDescripcion('');
-    setPrecio('');
-    setArchivo(null);
-    setGuardando(false);
-    setMsg('Prenda publicada correctamente.');
-    cargarTodo();
   };
 
   const cambiarEstadoPedido = async (id: string, estado: EstadoPedido) => {
@@ -195,68 +261,115 @@ export function AdminPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <form onSubmit={crearProducto} className="lg:col-span-5 bg-white p-5 rounded-2xl border border-neutral-200 space-y-3 h-fit">
+          <form onSubmit={crearProducto} className="lg:col-span-5 h-fit space-y-4 rounded-2xl border border-neutral-200 bg-white p-5">
             <h2 className="font-bold text-neutral-900">Nueva prenda</h2>
-            <input
-              type="text"
-              required
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              placeholder="Nombre de la prenda"
-              className="w-full h-10 px-3 rounded-xl border border-neutral-300 text-sm"
-            />
-            <textarea
-              rows={2}
-              value={descripcion}
-              onChange={(e) => setDescripcion(e.target.value)}
-              placeholder="Descripción corta (opcional)"
-              className="w-full p-3 rounded-xl border border-neutral-300 text-sm"
-            />
-            <input
-              type="number"
-              required
-              min={0}
-              step="0.01"
-              value={precio}
-              onChange={(e) => setPrecio(e.target.value)}
-              placeholder="Precio ($)"
-              className="w-full h-10 px-3 rounded-xl border border-neutral-300 text-sm"
-            />
-            <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label htmlFor="producto-nombre" className="mb-1.5 block text-sm font-medium text-neutral-800">
+                Nombre <span className="text-red-700">*</span>
+              </label>
               <input
+                id="producto-nombre"
                 type="text"
                 required
-                value={talle}
-                onChange={(e) => setTalle(e.target.value)}
-                placeholder="Talle"
-                className="h-10 px-3 rounded-xl border border-neutral-300 text-sm"
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                placeholder="Ej.: Campera tejida"
+                className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
               />
+            </div>
+            <div>
+              <label htmlFor="producto-foto" className="mb-1.5 block text-sm font-medium text-neutral-800">
+                Foto <span className="text-red-700">*</span>
+              </label>
               <input
-                type="text"
+                ref={archivoRef}
+                id="producto-foto"
+                type="file"
+                accept="image/*"
                 required
-                value={color}
-                onChange={(e) => setColor(e.target.value)}
-                placeholder="Color"
-                className="h-10 px-3 rounded-xl border border-neutral-300 text-sm"
+                onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
+                className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-600 file:mr-3 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5 file:text-sm file:font-medium"
               />
+            </div>
+            <div>
+              <label htmlFor="producto-precio" className="mb-1.5 block text-sm font-medium text-neutral-800">
+                Precio <span className="text-red-700">*</span>
+              </label>
               <input
+                id="producto-precio"
                 type="number"
                 required
                 min={0}
-                value={stock}
-                onChange={(e) => setStock(e.target.value)}
-                placeholder="Stock"
-                className="h-10 px-3 rounded-xl border border-neutral-300 text-sm"
+                step="0.01"
+                value={precio}
+                onChange={(e) => setPrecio(e.target.value)}
+                placeholder="0"
+                className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
               />
             </div>
-            <input
-              type="file"
-              accept="image/*"
-              required
-              onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
-              className="w-full text-xs text-neutral-600"
-            />
-            {msg && <p className="text-xs text-emerald-700">{msg}</p>}
+            <div>
+              <label htmlFor="producto-descripcion" className="mb-1.5 block text-sm font-medium text-neutral-800">
+                Descripción <span className="font-normal text-neutral-500">(opcional)</span>
+              </label>
+              <textarea
+                id="producto-descripcion"
+                rows={3}
+                value={descripcion}
+                onChange={(e) => setDescripcion(e.target.value)}
+                placeholder="Detalles de la prenda"
+                className="w-full rounded-xl border border-neutral-300 p-3 text-sm"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="producto-color" className="mb-1.5 block text-sm font-medium text-neutral-800">
+                  Color <span className="text-red-700">*</span>
+                </label>
+                <input
+                  id="producto-color"
+                  type="text"
+                  required
+                  value={color}
+                  onChange={(e) => setColor(e.target.value)}
+                  placeholder="Ej.: Negro"
+                  className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="producto-stock" className="mb-1.5 block text-sm font-medium text-neutral-800">
+                  Stock <span className="text-red-700">*</span>
+                </label>
+                <input
+                  id="producto-stock"
+                  type="number"
+                  required
+                  min={0}
+                  step={1}
+                  value={stock}
+                  onChange={(e) => setStock(e.target.value)}
+                  placeholder="0"
+                  className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="producto-talle" className="mb-1.5 block text-sm font-medium text-neutral-800">
+                Talle <span className="font-normal text-neutral-500">(opcional)</span>
+              </label>
+              <input
+                id="producto-talle"
+                type="text"
+                value={talle}
+                onChange={(e) => setTalle(e.target.value)}
+                placeholder="Dejá vacío si es talle único"
+                className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
+              />
+              <p className="mt-1.5 text-xs text-neutral-500">
+                Si lo dejás vacío, se mostrará como “Único”.
+              </p>
+            </div>
+            {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+            {msg && <p role="status" className="text-sm text-emerald-700">{msg}</p>}
             <button
               type="submit"
               disabled={guardando}

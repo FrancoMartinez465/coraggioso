@@ -6,10 +6,12 @@ import { CartDrawer } from './components/CartDrawer';
 import { CatalogPage } from './pages/CatalogPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { OrdersHistoryPage } from './pages/OrdersHistoryPage';
-import { AdminPage } from './pages/AdminPage';
 
 const LoginPage = lazy(() =>
   import('./pages/LoginPage').then(({ LoginPage: page }) => ({ default: page }))
+);
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then(({ AdminPage: page }) => ({ default: page }))
 );
 
 export default function App() {
@@ -89,7 +91,17 @@ export default function App() {
             </Suspense>
           )}
           {ruta === 'pedidos' && perfil && <OrdersHistoryPage perfil={perfil} />}
-          {ruta === 'admin' && perfil?.rol === 'admin' && <AdminPage />}
+          {ruta === 'admin' && perfil?.rol === 'admin' && (
+            <Suspense
+              fallback={
+                <div role="status" className="px-5 py-12 text-center text-sm text-neutral-500">
+                  Cargando administración...
+                </div>
+              }
+            >
+              <AdminPage />
+            </Suspense>
+          )}
         </main>
       </div>
     </CartProvider>
