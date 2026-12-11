@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Producto, Variante } from '../lib/supabase';
 import { useCart } from '../context/CartContext';
 import { formatPrice } from '../lib/formatPrice';
@@ -8,8 +8,8 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ producto }: ProductCardProps) {
-  const { addItem } = useCart();
-  const variantes = producto.variantes ?? [];
+  const { addItem, closeCart, items } = useCart();
+  const variantes = useMemo(() => producto.variantes ?? [], [producto.variantes]);
 
   const colores = useMemo(
     () => Array.from(new Set(variantes.map((v) => v.color))),
@@ -23,6 +23,12 @@ export function ProductCard({ producto }: ProductCardProps) {
 
   const [colorSel, setColorSel] = useState<string>(varianteInicial?.color ?? 'Único');
   const [varianteSelId, setVarianteSelId] = useState<string>(varianteInicial?.id ?? '');
+  const [agregado, setAgregado] = useState(false);
+  const timeoutRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (timeoutRef.current !== null) window.clearTimeout(timeoutRef.current);
+  }, []);
 
   const variantesDelColor = useMemo(
     () => variantes.filter((v) => v.color === colorSel),
@@ -44,6 +50,19 @@ export function ProductCard({ producto }: ProductCardProps) {
   };
 
   const sinStockTotal = variantes.every((v) => v.stock <= 0);
+  const cantidadEnCarrito = varianteActiva
+    ? items.find((item) => item.key === `${producto.id}:${varianteActiva.id}`)?.cantidad ?? 0
+    : 0;
+  const stockCompletoEnCarrito = Boolean(varianteActiva) && cantidadEnCarrito >= (varianteActiva?.stock ?? 0);
+
+  const agregarAlCarrito = () => {
+    if (!varianteActiva || varianteActiva.stock <= 0 || stockCompletoEnCarrito) return;
+    addItem(producto, varianteActiva, 1);
+    closeCart();
+    setAgregado(true);
+    if (timeoutRef.current !== null) window.clearTimeout(timeoutRef.current);
+    timeoutRef.current = window.setTimeout(() => setAgregado(false), 3000);
+  };
 
   return (
     <article className="group flex flex-col">
@@ -144,12 +163,27 @@ export function ProductCard({ producto }: ProductCardProps) {
 
           <button
             type="button"
-            disabled={!varianteActiva || varianteActiva.stock <= 0}
-            onClick={() => varianteActiva && addItem(producto, varianteActiva, 1)}
-            className="w-full h-11 border border-neutral-950 bg-neutral-950 text-white text-sm font-medium hover:bg-white hover:text-neutral-950 disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-500 active:scale-[0.99] transition cursor-pointer disabled:cursor-not-allowed"
+            disabled={!varianteActiva || varianteActiva.stock <= 0 || stockCompletoEnCarrito}
+            onClick={agregarAlCarrito}
+            className={`w-full h-11 border text-sm font-medium active:scale-[0.99] transition cursor-pointer disabled:cursor-not-allowed ${
+              agregado
+                ? 'border-neutral-300 bg-neutral-100 text-neutral-900'
+                : 'border-neutral-950 bg-neutral-950 text-white hover:bg-white hover:text-neutral-950 disabled:border-neutral-200 disabled:bg-neutral-100 disabled:text-neutral-500'
+            }`}
           >
-            {!varianteActiva || varianteActiva.stock <= 0 ? 'Agotado' : 'Agregar al carrito'}
+            {!varianteActiva || varianteActiva.stock <= 0
+              ? 'Agotado'
+              : stockCompletoEnCarrito
+                ? 'Stock agregado'
+                : agregado
+                  ? 'Agregado ✓'
+                  : 'Agregar al carrito'}
           </button>
+          {agregado && (
+            <p role="status" className="text-center text-xs text-neutral-600">
+              Agregado al carrito. Podés seguir explorando.
+            </p>
+          )}
         </div>
       </div>
     </article>

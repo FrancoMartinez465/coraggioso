@@ -70,57 +70,59 @@ export default function App() {
   return (
     <CartProvider>
       <div className="min-h-screen bg-neutral-50 text-neutral-900 overflow-x-hidden">
-        <Navbar rutaActual={ruta} onNavigate={setRuta} perfil={perfil} onLogout={handleLogout} />
-        <CartDrawer onCheckout={() => setRuta('checkout')} />
+        <>
+          <Navbar rutaActual={ruta} onNavigate={setRuta} perfil={perfil} onLogout={handleLogout} />
+          <CartDrawer onCheckout={() => setRuta('checkout')} />
 
-        <main>
-          {ruta === 'catalogo' && <CatalogPage />}
-          {ruta === 'checkout' && (
-            <CheckoutPage
-              perfil={perfil}
-              onSuccess={() => setRuta('catalogo')}
-              onBack={() => setRuta('catalogo')}
-            />
-          )}
-          {ruta === 'login' && (
-            <Suspense
-              fallback={
-                <div role="status" className="px-5 py-12 text-center text-sm text-neutral-500">
-                  Cargando acceso...
-                </div>
-              }
-            >
-              <LoginPage onAuthSuccess={() => setRuta('catalogo')} />
-            </Suspense>
-          )}
-          {ruta === 'pedidos' && perfil && <OrdersHistoryPage perfil={perfil} />}
-          {ruta === 'perfil' && perfil && (
-            <Suspense
-              fallback={
-                <div role="status" className="px-5 py-12 text-center text-sm text-neutral-500">
-                  Cargando perfil...
-                </div>
-              }
-            >
-              <ProfilePage
+          <main>
+            {ruta === 'catalogo' && <CatalogPage />}
+            {ruta === 'checkout' && (
+              <CheckoutPage
                 perfil={perfil}
-                onProfileUpdated={setPerfil}
-                onPasswordReset={() => setRuta('catalogo')}
+                onSuccess={() => setRuta('catalogo')}
+                onBack={() => setRuta('catalogo')}
               />
-            </Suspense>
-          )}
-          {ruta === 'admin' && perfil?.rol === 'admin' && (
-            <Suspense
-              fallback={
-                <div role="status" className="px-5 py-12 text-center text-sm text-neutral-500">
-                  Cargando administración...
-                </div>
-              }
-            >
-              <AdminPage />
-            </Suspense>
-          )}
-        </main>
+            )}
+            {ruta === 'login' && (
+              <Suspense
+                fallback={
+                  <div role="status" className="px-5 py-12 text-center text-sm text-neutral-500">
+                    Cargando acceso...
+                  </div>
+                }
+              >
+                <LoginPage onAuthSuccess={() => setRuta('catalogo')} />
+              </Suspense>
+            )}
+            {ruta === 'pedidos' && perfil && <OrdersHistoryPage perfil={perfil} />}
+            {ruta === 'perfil' && perfil && (
+              <Suspense
+                fallback={
+                  <div role="status" className="px-5 py-12 text-center text-sm text-neutral-500">
+                    Cargando perfil...
+                  </div>
+                }
+              >
+                <ProfilePage
+                  perfil={perfil}
+                  onProfileUpdated={setPerfil}
+                  onPasswordReset={() => setRuta('catalogo')}
+                />
+              </Suspense>
+            )}
+            {ruta === 'admin' && perfil?.rol === 'admin' && (
+              <Suspense
+                fallback={
+                  <div role="status" className="px-5 py-12 text-center text-sm text-neutral-500">
+                    Cargando administración...
+                  </div>
+                }
+              >
+                <AdminPage />
+              </Suspense>
+            )}
+          </main>
+        </>
       </div>
     </CartProvider>
   );

@@ -6,7 +6,7 @@ interface CartDrawerProps {
 }
 
 export function CartDrawer({ onCheckout }: CartDrawerProps) {
-  const { items, subtotal, isOpen, closeCart, updateQty, removeItem } = useCart();
+  const { items, totalItems, subtotal, isOpen, closeCart, updateQty, removeItem } = useCart();
 
   if (!isOpen) return null;
 
@@ -26,7 +26,12 @@ export function CartDrawer({ onCheckout }: CartDrawerProps) {
         className="relative z-10 flex h-screen h-[100dvh] w-full max-w-md flex-col bg-white shadow-2xl"
       >
         <div className="px-4 sm:px-6 h-16 border-b border-neutral-200 flex items-center justify-between">
-          <h2 id="cart-title" className="text-lg font-bold text-neutral-900">Tu carrito</h2>
+          <div>
+            <h2 id="cart-title" className="text-lg font-bold text-neutral-900">Tu carrito</h2>
+            <p className="text-xs text-neutral-500">
+              {totalItems} {totalItems === 1 ? 'prenda' : 'prendas'}
+            </p>
+          </div>
           <button
             type="button"
             onClick={closeCart}
@@ -77,6 +82,9 @@ export function CartDrawer({ onCheckout }: CartDrawerProps) {
                     </div>
                     <p className="text-xs text-neutral-500 mt-0.5">
                       Talle {item.variante.talle} · {item.variante.color}
+                    </p>
+                    <p className="mt-1 text-xs text-neutral-500">
+                      {formatPrice(item.producto.precio)} c/u
                     </p>
                   </div>
 
@@ -130,6 +138,13 @@ export function CartDrawer({ onCheckout }: CartDrawerProps) {
               className="w-full h-12 rounded-xl bg-neutral-900 text-white text-sm font-semibold hover:bg-neutral-800 active:scale-[0.99] transition cursor-pointer"
             >
               Continuar compra
+            </button>
+            <button
+              type="button"
+              onClick={closeCart}
+              className="w-full h-10 rounded-xl border border-neutral-300 bg-white text-sm font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer"
+            >
+              Seguir explorando
             </button>
           </div>
         )}

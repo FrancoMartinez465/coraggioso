@@ -13,6 +13,7 @@ interface PedidoAdmin {
   total: number;
   estado: EstadoPedido;
   created_at: string;
+  transferencia_informada_at: string | null;
   pedido_items: {
     id: string;
     nombre_producto: string;
@@ -22,8 +23,17 @@ interface PedidoAdmin {
   }[];
 }
 
+const estadoPedidoVisual: Record<EstadoPedido, { etiqueta: string; estilo: string }> = {
+  pendiente: { etiqueta: 'Pendiente', estilo: 'bg-amber-100 text-amber-900' },
+  pagado: { etiqueta: 'Pagado', estilo: 'bg-sky-100 text-sky-900' },
+  preparando: { etiqueta: 'Preparando', estilo: 'bg-violet-100 text-violet-900' },
+  entregado: { etiqueta: 'Entregado', estilo: 'bg-emerald-100 text-emerald-900' },
+  cancelado: { etiqueta: 'Cancelado', estilo: 'bg-neutral-200 text-neutral-700' },
+};
+
 export function AdminPage() {
   const [tab, setTab] = useState<'pedidos' | 'productos'>('pedidos');
+  const [filtroEstado, setFiltroEstado] = useState<'todos' | EstadoPedido>('todos');
   const [pedidos, setPedidos] = useState<PedidoAdmin[]>([]);
   const [productos, setProductos] = useState<Producto[]>([]);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
@@ -40,6 +50,17 @@ export function AdminPage() {
   const [guardando, setGuardando] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const filtrosPedido: { id: 'todos' | EstadoPedido; etiqueta: string }[] = [
+    { id: 'todos', etiqueta: 'Todos' },
+    { id: 'pendiente', etiqueta: 'Pendientes' },
+    { id: 'pagado', etiqueta: 'Pagados' },
+    { id: 'preparando', etiqueta: 'Preparando' },
+    { id: 'entregado', etiqueta: 'Entregados' },
+    { id: 'cancelado', etiqueta: 'Cancelados' },
+  ];
+  const pedidosFiltrados = filtroEstado === 'todos'
+    ? pedidos
+    : pedidos.filter((pedido) => pedido.estado === filtroEstado);
 
   const limpiarFormulario = () => {
     setEditingProductId(null);
@@ -69,7 +90,7 @@ export function AdminPage() {
     const [{ data: peds }, { data: prods }] = await Promise.all([
       supabase
         .from('pedidos')
-        .select('id, cliente_nombre, cliente_telefono, metodo_pago, tipo_entrega, direccion_envio, notas, total, estado, created_at, pedido_items(id, nombre_producto, talle, color, cantidad)')
+        .select('id, cliente_nombre, cliente_telefono, metodo_pago, tipo_entrega, direccion_envio, notas, total, estado, created_at, transferencia_informada_at, pedido_items(id, nombre_producto, talle, color, cantidad)')
         .order('created_at', { ascending: false }),
       supabase
         .from('productos')
@@ -329,48 +350,138 @@ export function AdminPage() {
 
       {tab === 'pedidos' ? (
         <div className="space-y-4">
+          <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
+            <div className="mb-3">
+              <h2 className="font-semibold text-neutral-900">Historial de pedidos</h2>
+              <p className="mt-1 text-xs text-neutral-500">
+                Filtrá por estado y revisá los datos antes de actualizar cada pedido.
+              </p>
+            </div>
+            <div
+              role="group"
+              aria-label="Filtrar pedidos por estado"
+              className="flex gap-2 overflow-x-auto pb-1"
+            >
+              {filtrosPedido.map((filtro) => {
+                const cantidad = filtro.id === 'todos'
+                  ? pedidos.length
+                  : pedidos.filter((pedido) => pedido.estado === filtro.id).length;
+                const seleccionado = filtroEstado === filtro.id;
+                return (
+                  <button
+                    key={filtro.id}
+                    type="button"
+                    aria-pressed={seleccionado}
+                    onClick={() => setFiltroEstado(filtro.id)}
+                    className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                      seleccionado
+                        ? 'border-neutral-900 bg-neutral-900 text-white'
+                        : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-neutral-400'
+                    }`}
+                  >
+                    {filtro.etiqueta} <span className={seleccionado ? 'text-neutral-300' : 'text-neutral-400'}>{cantidad}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {pedidos.length === 0 ? (
-            <p className="text-sm text-neutral-500">No hay pedidos todavía.</p>
+            <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-10 text-center">
+              <p className="font-semibold text-neutral-900">No hay pedidos todavía</p>
+              <p className="mt-1 text-sm text-neutral-500">Los pedidos nuevos van a aparecer acá.</p>
+            </div>
+          ) : pedidosFiltrados.length === 0 ? (
+            <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-10 text-center text-sm text-neutral-500">
+              No hay pedidos con estado “{filtrosPedido.find((filtro) => filtro.id === filtroEstado)?.etiqueta}”.
+            </div>
           ) : (
-            pedidos.map((p) => (
-              <div key={p.id} className="bg-white p-4 sm:p-5 rounded-2xl border border-neutral-200 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="font-bold text-neutral-900">
-                      {p.cliente_nombre} · <span className="font-normal text-neutral-600">{p.cliente_telefono}</span>
-                    </p>
-                    <p className="text-xs text-neutral-500">
-                      {new Date(p.created_at).toLocaleString('es-AR')} · Pago: <strong className="capitalize">{p.metodo_pago}</strong> · Entrega: <strong className="capitalize">{p.tipo_entrega}</strong>
-                      {p.direccion_envio ? ` (${p.direccion_envio})` : ''}
-                    </p>
-                  </div>
+            pedidosFiltrados.map((p) => {
+              const estado = estadoPedidoVisual[p.estado];
+              return (
+                <article key={p.id} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+                  <div className="space-y-4 p-4 sm:p-5">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-sm font-bold uppercase text-neutral-700">
+                          {p.cliente_nombre.trim().charAt(0) || '?'}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-neutral-950">{p.cliente_nombre}</p>
+                          <p className="mt-0.5 text-sm text-neutral-600">{p.cliente_telefono}</p>
+                          <p className="mt-1 text-xs text-neutral-500">
+                            <span className="font-mono">#{p.id.slice(0, 8)}</span>
+                            <span aria-hidden="true"> · </span>
+                            {new Date(p.created_at).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' })}
+                          </p>
+                        </div>
+                      </div>
 
-                  <div className="flex items-center gap-3">
-                    <span className="font-bold text-neutral-900">{formatPrice(Number(p.total))}</span>
-                    <select
-                      value={p.estado}
-                      onChange={(e) => cambiarEstadoPedido(p.id, e.target.value as EstadoPedido)}
-                      className="h-9 px-2.5 rounded-lg border border-neutral-300 text-xs font-semibold bg-white"
-                    >
-                      <option value="pendiente">Pendiente</option>
-                      <option value="pagado">Pagado</option>
-                      <option value="preparando">Preparando</option>
-                      <option value="entregado">Entregado</option>
-                      <option value="cancelado">Cancelado</option>
-                    </select>
-                  </div>
-                </div>
+                      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                        <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${estado.estilo}`}>
+                          {estado.etiqueta}
+                        </span>
+                        <div className="min-w-24 text-right">
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Total</p>
+                          <p className="text-lg font-bold text-neutral-950">{formatPrice(Number(p.total))}</p>
+                        </div>
+                        <label className="sr-only" htmlFor={`estado-${p.id}`}>Cambiar estado del pedido</label>
+                        <select
+                          id={`estado-${p.id}`}
+                          value={p.estado}
+                          onChange={(e) => cambiarEstadoPedido(p.id, e.target.value as EstadoPedido)}
+                          className="h-10 rounded-xl border border-neutral-300 bg-white px-3 text-xs font-semibold text-neutral-800"
+                        >
+                          <option value="pendiente">Pendiente</option>
+                          <option value="pagado">Pagado</option>
+                          <option value="preparando">Preparando</option>
+                          <option value="entregado">Entregado</option>
+                          <option value="cancelado">Cancelado</option>
+                        </select>
+                      </div>
+                    </div>
 
-                <ul className="text-xs sm:text-sm text-neutral-700 space-y-1 border-t border-neutral-100 pt-2">
-                  {p.pedido_items.map((it) => (
-                    <li key={it.id}>
-                      • {it.nombre_producto} — Talle {it.talle} · {it.color} (×{it.cantidad})
-                    </li>
-                  ))}
-                </ul>
-                {p.notas && <p className="text-xs text-neutral-500 italic">Nota: {p.notas}</p>}
-              </div>
-            ))
+                    <div className="flex flex-wrap gap-2">
+                      <span className="rounded-lg bg-neutral-100 px-2.5 py-1.5 text-xs text-neutral-700">
+                        Pago: <strong className="capitalize">{p.metodo_pago}</strong>
+                      </span>
+                      <span className="rounded-lg bg-neutral-100 px-2.5 py-1.5 text-xs text-neutral-700">
+                        Entrega: <strong className="capitalize">{p.tipo_entrega}</strong>
+                      </span>
+                    </div>
+
+                    {p.direccion_envio && (
+                      <p className="text-xs text-neutral-600">
+                        <span className="font-semibold text-neutral-800">Dirección:</span> {p.direccion_envio}
+                      </p>
+                    )}
+
+                    {p.metodo_pago === 'transferencia' && p.estado === 'pendiente' && (
+                      <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
+                        {p.transferencia_informada_at
+                          ? `Transferencia informada el ${new Date(p.transferencia_informada_at).toLocaleString('es-AR')}. Verificá el monto, la fecha y la referencia en Bancor antes de marcar como pagado.`
+                          : 'Esperando que el cliente informe la transferencia. Verificá en Bancor que el dinero esté acreditado antes de marcar como pagado.'}
+                      </p>
+                    )}
+
+                    <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-100 bg-neutral-50 px-3">
+                      {p.pedido_items.map((it) => (
+                        <li key={it.id} className="flex items-center justify-between gap-3 py-3 text-sm text-neutral-800">
+                          <div className="min-w-0">
+                            <p className="truncate font-medium">{it.nombre_producto}</p>
+                            <p className="mt-0.5 text-xs text-neutral-500">Talle {it.talle} · {it.color}</p>
+                          </div>
+                          <span className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-neutral-700">
+                            ×{it.cantidad}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {p.notas && <p className="text-xs text-neutral-500">Nota: {p.notas}</p>}
+                  </div>
+                </article>
+              );
+            })
           )}
         </div>
       ) : (

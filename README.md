@@ -5,7 +5,7 @@ Tienda en línea para descubrir prendas, gestionar un carrito y realizar pedidos
 ## Funcionalidades
 
 - Catálogo con búsqueda, fotos, precios y variantes por talle y color.
-- Carrito y flujo de compra.
+- Carrito y flujo de compra con transferencia directa a Bancor o pago en efectivo.
 - Registro con confirmación por código de correo e inicio de sesión con email y contraseña.
 - Panel de administración para publicar productos, actualizar stock y gestionar pedidos.
 - Diseño adaptable a dispositivos móviles y de escritorio.
@@ -32,9 +32,14 @@ Requisitos: Node.js y npm.
    ```env
    VITE_SUPABASE_URL=
    VITE_SUPABASE_ANON_KEY=
+   VITE_TRANSFER_ALIAS=
+   VITE_TRANSFER_CBU=
+   VITE_TRANSFER_TITULAR=
+   VITE_TRANSFER_CUENTA=
+   VITE_STORE_WHATSAPP=
    ```
 
-   Completá los valores desde la configuración del proyecto Supabase. No agregues claves privadas ni la clave `service_role` a variables `VITE_`.
+   Completá los valores de Supabase y los datos de transferencia que querés mostrar públicamente. No agregues claves privadas ni la clave `service_role` a variables `VITE_`.
 
 3. Iniciá el servidor de desarrollo:
 
@@ -73,3 +78,26 @@ npm run build
 - El rol se administra en el perfil de Supabase; no se solicita ni se asigna desde el formulario público de registro.
 
 El archivo `.env` está excluido de Git mediante `.gitignore`. No se publica credenciales privadas ni datos reales de usuarios en el repositorio.
+
+## Transferencias a Bancor
+
+Configurá `VITE_TRANSFER_TITULAR`, `VITE_TRANSFER_ALIAS` y `VITE_TRANSFER_CBU` con los datos de la cuenta Bancor de la vendedora. `VITE_TRANSFER_CUENTA` es opcional y puede indicar el tipo/número de cuenta. Configuralos en el `.env` local y también como variables de entorno del proveedor que publica el frontend; después de cambiarlos, volvé a compilar y desplegar.
+
+`VITE_STORE_WHATSAPP` es el número de la tienda en formato internacional, solo dígitos y con código de país (sin `+`, espacios ni guiones). WhatsApp se abre al confirmar un pedido en efectivo y al informar una transferencia. En transferencias, el cliente debe adjuntar el comprobante después de pagar y enviar el mensaje manualmente. El número también queda visible en el sitio.
+
+Estos datos se muestran a los compradores, así que publicalos solo con autorización de la titular. No son secretos de servidor y nunca deben contener claves, contraseñas ni tokens.
+
+Al completar los datos obligatorios y tocar **Crear pedido y ver datos para transferir**, se registra el pedido como pendiente y se muestran el monto exacto y la referencia. El cliente transfiere desde su banco o billetera y comparte el comprobante por el canal habitual. La vendedora debe verificar el ingreso en Bancor y actualizar manualmente el estado desde Administración; la aplicación no puede confirmar una transferencia bancaria automáticamente. No se genera un QR de Mercado Pago en este flujo.
+
+Para envíos a domicilio, el checkout consulta la calle y altura, localidad y provincia en la API GeoRef de Argentina. El comprador debe elegir una coincidencia para continuar; si la dirección no aparece o el servicio no está disponible, no se puede registrar el envío hasta verificarla. La consulta se realiza al tocar **Buscar y verificar dirección** y envía esos campos a GeoRef. El piso, departamento o referencia adicional se guarda junto a la dirección verificada.
+
+Al tocar **Ya transferí**, el sitio guarda la fecha del aviso en el pedido y Administración lo muestra como **Transferencia informada · pendiente de verificación**. Esto no confirma el pago: la vendedora debe comprobar la acreditación en Bancor y marcar el pedido como pagado.
+
+Aplicá la migración y desplegá la función que registra el aviso:
+
+```bash
+supabase db push --project-ref gpyasbsfsflpqjfxbvhm
+supabase functions deploy report-bank-transfer --project-ref gpyasbsfsflpqjfxbvhm
+```
+
+Las funciones de Mercado Pago que pudieran seguir desplegadas en Supabase quedan fuera del checkout: la aplicación ya no las invoca.
