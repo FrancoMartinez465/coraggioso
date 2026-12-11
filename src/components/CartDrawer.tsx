@@ -1,4 +1,5 @@
 import { useCart } from '../context/CartContext';
+import { formatPrice } from '../lib/formatPrice';
 
 interface CartDrawerProps {
   onCheckout: () => void;
@@ -102,7 +103,7 @@ export function CartDrawer({ onCheckout }: CartDrawerProps) {
                     </div>
 
                     <span className="font-bold text-sm text-neutral-900">
-                      ${(item.producto.precio * item.cantidad).toLocaleString('es-AR')}
+                      {formatPrice(item.producto.precio * item.cantidad)}
                     </span>
                   </div>
                 </div>
@@ -116,7 +117,7 @@ export function CartDrawer({ onCheckout }: CartDrawerProps) {
             <div className="flex items-center justify-between">
               <span className="text-sm text-neutral-600">Total</span>
               <span className="text-xl font-bold text-neutral-900">
-                ${subtotal.toLocaleString('es-AR')}
+                {formatPrice(subtotal)}
               </span>
             </div>
 

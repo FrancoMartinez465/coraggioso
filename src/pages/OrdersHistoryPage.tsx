@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase, type Perfil } from '../lib/supabase';
+import { formatPrice } from '../lib/formatPrice';
 
 interface PedidoHistorial {
   id: string;
@@ -66,7 +67,7 @@ export function OrdersHistoryPage({ perfil }: { perfil: Perfil }) {
                     {p.estado}
                   </span>
                   <span className="font-bold text-neutral-900">
-                    ${Number(p.total).toLocaleString('es-AR')}
+                    {formatPrice(Number(p.total))}
                   </span>
                 </div>
               </div>
@@ -78,7 +79,7 @@ export function OrdersHistoryPage({ perfil }: { perfil: Perfil }) {
                       {it.nombre_producto} ({it.talle} · {it.color}) ×{it.cantidad}
                     </span>
                     <span className="font-medium">
-                      ${(it.precio_unitario * it.cantidad).toLocaleString('es-AR')}
+                      {formatPrice(it.precio_unitario * it.cantidad)}
                     </span>
                   </li>
                 ))}

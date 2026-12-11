@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase, type EstadoPedido, type Producto } from '../lib/supabase';
+import { formatPrice } from '../lib/formatPrice';
 
 interface PedidoAdmin {
   id: string;
@@ -25,6 +26,7 @@ export function AdminPage() {
   const [tab, setTab] = useState<'pedidos' | 'productos'>('pedidos');
   const [pedidos, setPedidos] = useState<PedidoAdmin[]>([]);
   const [productos, setProductos] = useState<Producto[]>([]);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
 
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -34,9 +36,34 @@ export function AdminPage() {
   const [stock, setStock] = useState('');
   const [archivo, setArchivo] = useState<File | null>(null);
   const archivoRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const [guardando, setGuardando] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const limpiarFormulario = () => {
+    setEditingProductId(null);
+    setNombre('');
+    setDescripcion('');
+    setPrecio('');
+    setTalle('');
+    setColor('');
+    setStock('');
+    setArchivo(null);
+    if (archivoRef.current) archivoRef.current.value = '';
+  };
+
+  const prepararEdicion = (producto: Producto) => {
+    setEditingProductId(producto.id);
+    setNombre(producto.nombre);
+    setDescripcion(producto.descripcion ?? '');
+    setPrecio(String(producto.precio));
+    setArchivo(null);
+    if (archivoRef.current) archivoRef.current.value = '';
+    setError(null);
+    setMsg(null);
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const cargarTodo = async (estaActivo: () => boolean = () => true) => {
     const [{ data: peds }, { data: prods }] = await Promise.all([
@@ -159,18 +186,105 @@ export function AdminPage() {
         return;
       }
 
-      setNombre('');
-      setDescripcion('');
-      setPrecio('');
-      setTalle('');
-      setColor('');
-      setStock('');
-      setArchivo(null);
-      if (archivoRef.current) archivoRef.current.value = '';
+      limpiarFormulario();
       setMsg('Prenda publicada correctamente.');
       void cargarTodo();
     } catch {
       setError('Ocurrió un error al publicar la prenda. Revisá la conexión e intentá nuevamente.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const editarProducto = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingProductId) return;
+
+    const precioNumerico = Number(precio);
+    if (
+      !nombre.trim() ||
+      precio.trim() === '' ||
+      !Number.isFinite(precioNumerico) ||
+      precioNumerico < 0
+    ) {
+      setMsg(null);
+      setError('Completá el nombre y un precio válido.');
+      return;
+    }
+
+    const productoActual = productos.find((producto) => producto.id === editingProductId);
+    if (!productoActual) {
+      setMsg(null);
+      setError('No se encontró la prenda que querés editar. Actualizá la lista e intentá nuevamente.');
+      return;
+    }
+
+    setGuardando(true);
+    setMsg(null);
+    setError(null);
+
+    try {
+      let nuevaFotoUrl: string | undefined;
+      let nuevoArchivoPath: string | undefined;
+
+      if (archivo) {
+        const ext = archivo.name.split('.').pop() || 'jpg';
+        nuevoArchivoPath = `${crypto.randomUUID()}.${ext}`;
+        const { error: upErr } = await supabase.storage
+          .from('prendas')
+          .upload(nuevoArchivoPath, archivo);
+        if (upErr) {
+          setError(`No se pudo subir la foto: ${upErr.message}`);
+          return;
+        }
+        nuevaFotoUrl = supabase.storage.from('prendas').getPublicUrl(nuevoArchivoPath).data.publicUrl;
+      }
+
+      const { data: productoActualizado, error: updateErr } = await supabase
+        .from('productos')
+        .update({
+          nombre: nombre.trim(),
+          descripcion: descripcion.trim() || null,
+          precio: precioNumerico,
+          ...(nuevaFotoUrl ? { imagen_url: nuevaFotoUrl } : {}),
+        })
+        .eq('id', editingProductId)
+        .select('id')
+        .maybeSingle();
+
+      if (updateErr || !productoActualizado) {
+        const detalle = updateErr?.message
+          ?? 'Supabase no confirmó cambios. Verificá que tu perfil tenga rol admin y que la política RLS permita actualizar productos.';
+        if (nuevoArchivoPath) {
+          const { error: cleanupErr } = await supabase.storage.from('prendas').remove([nuevoArchivoPath]);
+          setError(
+            cleanupErr
+              ? `No se pudieron guardar los cambios: ${detalle}. Tampoco se pudo limpiar la foto nueva: ${cleanupErr.message}`
+              : `No se pudieron guardar los cambios: ${detalle}`
+          );
+        } else {
+          setError(`No se pudieron guardar los cambios: ${detalle}`);
+        }
+        return;
+      }
+
+      let avisoLimpieza: string | null = null;
+      if (nuevoArchivoPath) {
+        const prefix = '/storage/v1/object/public/prendas/';
+        const oldPath = productoActual.imagen_url.includes(prefix)
+          ? decodeURIComponent(productoActual.imagen_url.split(prefix)[1])
+          : null;
+        if (oldPath) {
+          const { error: cleanupErr } = await supabase.storage.from('prendas').remove([oldPath]);
+          if (cleanupErr) avisoLimpieza = ` Los cambios se guardaron, pero no se pudo borrar la foto anterior: ${cleanupErr.message}`;
+        }
+      }
+
+      limpiarFormulario();
+      setMsg(`Prenda actualizada correctamente.${avisoLimpieza ?? ''}`);
+      void cargarTodo();
+    } catch {
+      setError('Ocurrió un error al actualizar la prenda. Revisá la conexión e intentá nuevamente.');
     } finally {
       setGuardando(false);
     }
@@ -232,7 +346,7 @@ export function AdminPage() {
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className="font-bold text-neutral-900">${Number(p.total).toLocaleString('es-AR')}</span>
+                    <span className="font-bold text-neutral-900">{formatPrice(Number(p.total))}</span>
                     <select
                       value={p.estado}
                       onChange={(e) => cambiarEstadoPedido(p.id, e.target.value as EstadoPedido)}
@@ -261,8 +375,12 @@ export function AdminPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <form onSubmit={crearProducto} className="lg:col-span-5 h-fit space-y-4 rounded-2xl border border-neutral-200 bg-white p-5">
-            <h2 className="font-bold text-neutral-900">Nueva prenda</h2>
+          <form
+            ref={formRef}
+            onSubmit={(e) => (editingProductId ? editarProducto(e) : crearProducto(e))}
+            className="lg:col-span-5 h-fit space-y-4 rounded-2xl border border-neutral-200 bg-white p-5"
+          >
+            <h2 className="font-bold text-neutral-900">{editingProductId ? 'Editar prenda' : 'Nueva prenda'}</h2>
             <div>
               <label htmlFor="producto-nombre" className="mb-1.5 block text-sm font-medium text-neutral-800">
                 Nombre <span className="text-red-700">*</span>
@@ -279,21 +397,21 @@ export function AdminPage() {
             </div>
             <div>
               <label htmlFor="producto-foto" className="mb-1.5 block text-sm font-medium text-neutral-800">
-                Foto <span className="text-red-700">*</span>
+                {editingProductId ? 'Foto nueva (opcional)' : <>Foto <span className="text-red-700">*</span></>}
               </label>
               <input
                 ref={archivoRef}
                 id="producto-foto"
                 type="file"
                 accept="image/*"
-                required
+                required={!editingProductId}
                 onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
                 className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-600 file:mr-3 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5 file:text-sm file:font-medium"
               />
             </div>
             <div>
               <label htmlFor="producto-precio" className="mb-1.5 block text-sm font-medium text-neutral-800">
-                Precio <span className="text-red-700">*</span>
+                Precio <span className="text-red-700">*</span> <span className="font-normal text-neutral-500">(pesos argentinos, ARS)</span>
               </label>
               <input
                 id="producto-precio"
@@ -306,6 +424,9 @@ export function AdminPage() {
                 placeholder="0"
                 className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
               />
+              <p className="mt-1.5 text-xs text-neutral-500">
+                Ingresá el importe en pesos, sin separadores; por ejemplo, 45000 se mostrará como ARS 45.000.
+              </p>
             </div>
             <div>
               <label htmlFor="producto-descripcion" className="mb-1.5 block text-sm font-medium text-neutral-800">
@@ -320,63 +441,88 @@ export function AdminPage() {
                 className="w-full rounded-xl border border-neutral-300 p-3 text-sm"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="producto-color" className="mb-1.5 block text-sm font-medium text-neutral-800">
-                  Color <span className="text-red-700">*</span>
-                </label>
-                <input
-                  id="producto-color"
-                  type="text"
-                  required
-                  value={color}
-                  onChange={(e) => setColor(e.target.value)}
-                  placeholder="Ej.: Negro"
-                  className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="producto-stock" className="mb-1.5 block text-sm font-medium text-neutral-800">
-                  Stock <span className="text-red-700">*</span>
-                </label>
-                <input
-                  id="producto-stock"
-                  type="number"
-                  required
-                  min={0}
-                  step={1}
-                  value={stock}
-                  onChange={(e) => setStock(e.target.value)}
-                  placeholder="0"
-                  className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
-                />
-              </div>
-            </div>
-            <div>
-              <label htmlFor="producto-talle" className="mb-1.5 block text-sm font-medium text-neutral-800">
-                Talle <span className="font-normal text-neutral-500">(opcional)</span>
-              </label>
-              <input
-                id="producto-talle"
-                type="text"
-                value={talle}
-                onChange={(e) => setTalle(e.target.value)}
-                placeholder="Dejá vacío si es talle único"
-                className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
-              />
-              <p className="mt-1.5 text-xs text-neutral-500">
-                Si lo dejás vacío, se mostrará como “Único”.
+            {!editingProductId && (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="producto-color" className="mb-1.5 block text-sm font-medium text-neutral-800">
+                      Color <span className="text-red-700">*</span>
+                    </label>
+                    <input
+                      id="producto-color"
+                      type="text"
+                      required
+                      value={color}
+                      onChange={(e) => setColor(e.target.value)}
+                      placeholder="Ej.: Negro"
+                      className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="producto-stock" className="mb-1.5 block text-sm font-medium text-neutral-800">
+                      Stock <span className="text-red-700">*</span>
+                    </label>
+                    <input
+                      id="producto-stock"
+                      type="number"
+                      required
+                      min={0}
+                      step={1}
+                      value={stock}
+                      onChange={(e) => setStock(e.target.value)}
+                      placeholder="0"
+                      className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="producto-talle" className="mb-1.5 block text-sm font-medium text-neutral-800">
+                    Talle <span className="font-normal text-neutral-500">(opcional)</span>
+                  </label>
+                  <input
+                    id="producto-talle"
+                    type="text"
+                    value={talle}
+                    onChange={(e) => setTalle(e.target.value)}
+                    placeholder="Dejá vacío si es talle único"
+                    className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
+                  />
+                  <p className="mt-1.5 text-xs text-neutral-500">
+                    Si lo dejás vacío, se mostrará como “Único”.
+                  </p>
+                </div>
+              </>
+            )}
+            {editingProductId && (
+              <p className="text-xs text-neutral-500">
+                El talle, color y stock se mantienen; podés ajustar el stock desde la lista de prendas.
               </p>
-            </div>
+            )}
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             {msg && <p role="status" className="text-sm text-emerald-700">{msg}</p>}
-            <button
-              type="submit"
-              disabled={guardando}
-              className="w-full h-11 rounded-xl bg-neutral-900 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
-            >
-              {guardando ? 'Subiendo...' : 'Publicar prenda'}
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={guardando}
+                className="flex-1 h-11 rounded-xl bg-neutral-900 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {guardando ? 'Guardando...' : editingProductId ? 'Guardar cambios' : 'Publicar prenda'}
+              </button>
+              {editingProductId && (
+                <button
+                  type="button"
+                  disabled={guardando}
+                  onClick={() => {
+                    limpiarFormulario();
+                    setError(null);
+                    setMsg(null);
+                  }}
+                  className="h-11 rounded-xl border border-neutral-300 px-4 text-sm font-semibold text-neutral-700 cursor-pointer disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+              )}
+            </div>
           </form>
 
           <div className="lg:col-span-7 space-y-3">
@@ -386,8 +532,15 @@ export function AdminPage() {
                 <div className="flex-1 min-w-0 space-y-2">
                   <div className="flex justify-between gap-2">
                     <h3 className="font-bold text-sm text-neutral-900 truncate">{prod.nombre}</h3>
-                    <span className="font-semibold text-sm">${Number(prod.precio).toLocaleString('es-AR')}</span>
+                    <span className="font-semibold text-sm">{formatPrice(Number(prod.precio))}</span>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => prepararEdicion(prod)}
+                    className="text-xs font-semibold text-neutral-700 underline underline-offset-2 cursor-pointer"
+                  >
+                    Editar prenda
+                  </button>
                   <div className="flex flex-wrap gap-2">
                     {(prod.variantes ?? []).map((v) => (
                       <div key={v.id} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-100 text-xs">

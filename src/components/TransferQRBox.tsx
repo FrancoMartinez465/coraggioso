@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { formatPrice } from '../lib/formatPrice';
 
 interface TransferQRBoxProps {
   monto: number;
@@ -38,7 +39,7 @@ export function TransferQRBox({ monto }: TransferQRBoxProps) {
             </span>
             <div className="flex items-center justify-center sm:justify-start gap-2 mt-0.5">
               <p className="text-2xl font-bold text-neutral-900">
-                ${monto.toLocaleString('es-AR')}
+                {formatPrice(monto)}
               </p>
               <button
                 type="button"

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { supabase, type MetodoPago, type Perfil, type TipoEntrega } from '../lib/supabase';
 import { useCart } from '../context/CartContext';
 import { TransferQRBox } from '../components/TransferQRBox';
+import { formatPrice } from '../lib/formatPrice';
 
 interface CheckoutPageProps {
   perfil: Perfil | null;
@@ -258,7 +259,7 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
             disabled={enviando}
             className="w-full h-12 rounded-xl bg-neutral-900 text-white text-sm font-semibold hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
           >
-            {enviando ? 'Confirmando pedido...' : `Confirmar pedido ($${subtotal.toLocaleString('es-AR')})`}
+            {enviando ? 'Confirmando pedido...' : `Confirmar pedido (${formatPrice(subtotal)})`}
           </button>
         </form>
 
@@ -277,7 +278,7 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
                     </p>
                   </div>
                   <span className="font-semibold text-neutral-900 shrink-0">
-                    ${(item.producto.precio * item.cantidad).toLocaleString('es-AR')}
+                    {formatPrice(item.producto.precio * item.cantidad)}
                   </span>
                 </div>
               ))}
@@ -285,7 +286,7 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
             <div className="pt-3 border-t border-neutral-200 flex items-center justify-between">
               <span className="font-medium text-neutral-700">Total a pagar</span>
               <span className="text-xl font-bold text-neutral-900">
-                ${subtotal.toLocaleString('es-AR')}
+                {formatPrice(subtotal)}
               </span>
             </div>
           </div>

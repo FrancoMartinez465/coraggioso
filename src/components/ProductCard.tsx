@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Producto, Variante } from '../lib/supabase';
 import { useCart } from '../context/CartContext';
+import { formatPrice } from '../lib/formatPrice';
 
 interface ProductCardProps {
   producto: Producto;
@@ -67,7 +68,7 @@ export function ProductCard({ producto }: ProductCardProps) {
               {producto.nombre}
             </h3>
             <span className="shrink-0 text-sm font-semibold text-neutral-950">
-              ${Number(producto.precio).toLocaleString('es-AR')}
+              {formatPrice(Number(producto.precio))}
             </span>
           </div>
 
