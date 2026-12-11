@@ -13,6 +13,12 @@ function mensajeDeErrorAuth(mensaje: string) {
   ) {
     return 'Supabase limitó temporalmente el envío de códigos. Esperá antes de volver a intentarlo o configurá un SMTP propio.';
   }
+  if (
+    normalizado.includes('unsupported provider') ||
+    normalizado.includes('provider is not enabled')
+  ) {
+    return 'El acceso con Google no está habilitado en Supabase. Activá Google en Authentication → Sign In / Providers y configurá sus credenciales OAuth.';
+  }
   return mensaje;
 }
 
@@ -47,7 +53,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
       });
 
       if (oauthError) {
-        setError(`No pudimos iniciar con Google: ${oauthError.message}`);
+        setError(mensajeDeErrorAuth(oauthError.message));
       }
     } catch {
       setError('No pudimos conectar con Google. Intentá nuevamente.');
