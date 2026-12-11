@@ -46,22 +46,31 @@ export function Navbar({ rutaActual, onNavigate, perfil, onLogout }: NavbarProps
 
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex min-h-[104px] max-w-7xl flex-wrap items-center justify-between gap-x-3 px-4 py-2 sm:h-[72px] sm:min-h-0 sm:flex-nowrap sm:gap-3 sm:px-8 sm:py-0">
+      <div className="mx-auto flex min-h-[104px] max-w-7xl flex-wrap items-center justify-between gap-x-3 px-4 py-2 sm:h-[88px] sm:min-h-0 sm:flex-nowrap sm:gap-5 sm:px-8 sm:py-0">
         <button
           type="button"
-          onClick={() => onNavigate('catalogo')}
+          onClick={() => {
+            onNavigate('catalogo');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          aria-label="Ir al inicio de Coraggioso"
           className="order-1 shrink-0 cursor-pointer text-[12px] font-semibold tracking-[0.12em] text-neutral-950 sm:order-none sm:text-lg sm:tracking-[0.16em]"
         >
-          CORAGGIOSSO<span className="text-neutral-400">.</span>
+          CORAGGIOSO<span className="text-neutral-400">.</span>
         </button>
 
         <nav
           aria-label="Navegación principal"
-          className="order-3 flex w-full items-center justify-center overflow-x-auto no-scrollbar sm:order-none sm:w-auto"
+          className="order-3 flex w-full items-center justify-center gap-2 overflow-x-auto no-scrollbar sm:order-none sm:w-auto"
         >
           <button
             type="button"
-            onClick={() => onNavigate('catalogo')}
+            onClick={() => {
+              onNavigate('catalogo');
+              window.setTimeout(() => {
+                document.getElementById('productos')?.scrollIntoView({ behavior: 'smooth' });
+              }, 0);
+            }}
             className={`min-h-11 px-3 py-2 text-xs font-medium transition sm:text-sm ${
               rutaActual === 'catalogo'
                 ? 'text-neutral-950 underline underline-offset-[7px] decoration-1'
@@ -70,6 +79,10 @@ export function Navbar({ rutaActual, onNavigate, perfil, onLogout }: NavbarProps
           >
             Catálogo
           </button>
+          <span className="hidden h-4 border-l border-neutral-200 sm:block" aria-hidden="true" />
+          <span className="hidden text-xs font-medium tracking-wide text-neutral-500 sm:block">
+            CÓRDOBA CAPITAL
+          </span>
         </nav>
 
         <div className="order-2 ml-auto flex items-center gap-2 sm:order-none sm:ml-0">

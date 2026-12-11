@@ -89,9 +89,11 @@ Estos datos se muestran a los compradores, así que publicalos solo con autoriza
 
 Al completar los datos obligatorios y tocar **Crear pedido y ver datos para transferir**, se registra el pedido como pendiente y se muestran el monto exacto y la referencia. El cliente transfiere desde su banco o billetera y comparte el comprobante por el canal habitual. La vendedora debe verificar el ingreso en Bancor y actualizar manualmente el estado desde Administración; la aplicación no puede confirmar una transferencia bancaria automáticamente. No se genera un QR de Mercado Pago en este flujo.
 
-Para envíos a domicilio, el checkout consulta la calle y altura, localidad y provincia en la API GeoRef de Argentina. El comprador debe elegir una coincidencia para continuar; si la dirección no aparece o el servicio no está disponible, no se puede registrar el envío hasta verificarla. La consulta se realiza al tocar **Buscar y verificar dirección** y envía esos campos a GeoRef. El piso, departamento o referencia adicional se guarda junto a la dirección verificada.
+En esta versión, los envíos a domicilio se limitan a Córdoba Capital. El checkout consulta la calle y altura con la API GeoRef de Argentina, filtrando la localidad y provincia a Córdoba. El comprador debe elegir una coincidencia para continuar; si la dirección no aparece o el servicio no está disponible, no se puede registrar el envío hasta verificarla. La consulta se realiza al tocar **Buscar y verificar dirección** y envía la calle y altura a GeoRef. El piso, departamento o referencia adicional se guarda junto a la dirección verificada.
 
 Al tocar **Ya transferí**, el sitio guarda la fecha del aviso en el pedido y Administración lo muestra como **Transferencia informada · pendiente de verificación**. Esto no confirma el pago: la vendedora debe comprobar la acreditación en Bancor y marcar el pedido como pagado.
+
+El stock se reserva de forma atómica al crear el pedido, no al agregar la prenda al carrito. Si se cancela el pedido, las unidades se liberan; si se reactiva, se vuelven a reservar solo si hay stock disponible. El catálogo y el carrito reciben los cambios de stock en tiempo real, aunque la reserva en la base de datos es la validación definitiva al confirmar la compra.
 
 Aplicá la migración y desplegá la función que registra el aviso:
 

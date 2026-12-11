@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase, type Producto } from '../lib/supabase';
 import { ProductCard } from '../components/ProductCard';
+import logoCoraggioso from '../../logo.jpeg';
+import { subscribeToVariantStockChanges } from '../lib/stockRealtime';
 
 export function CatalogPage() {
   const [productos, setProductos] = useState<Producto[]>([]);
@@ -36,6 +38,21 @@ export function CatalogPage() {
     };
   }, []);
 
+  useEffect(() => {
+    return subscribeToVariantStockChanges('catalogo-stock', (varianteId, stock) => {
+      setProductos((actuales) =>
+        actuales.map((producto) => ({
+          ...producto,
+          variantes: producto.variantes?.map((variante) =>
+            variante.id === varianteId
+              ? { ...variante, stock }
+              : variante
+          ),
+        }))
+      );
+    });
+  }, []);
+
   const filtrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     if (!q) return productos;
@@ -48,28 +65,43 @@ export function CatalogPage() {
 
   return (
     <div className="pb-16">
-      <section className="border-b border-neutral-200 bg-white">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-20 lg:py-24">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-neutral-500">
-            Coraggioso · Indumentaria
-          </p>
-          <div className="mt-5 grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
-            <div>
-              <h1 className="max-w-3xl text-4xl sm:text-6xl lg:text-7xl font-semibold leading-[0.98] tracking-[-0.06em] text-neutral-950">
-                Menos ruido.
-                <br />
-                Más estilo.
-              </h1>
-              <p className="mt-5 max-w-md text-sm sm:text-base leading-relaxed text-neutral-600">
-                Prendas para acompañarte todos los días. Encontrá tu próxima favorita.
-              </p>
+      <section className="overflow-hidden border-b border-neutral-800 bg-neutral-950 text-white">
+        <div className="mx-auto grid max-w-7xl items-center gap-9 px-5 py-10 sm:px-8 sm:py-14 md:grid-cols-[1fr_0.9fr] lg:gap-16 lg:py-16">
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-neutral-400 sm:text-xs">
+              Diseño independiente <span className="px-1.5 text-neutral-600">/</span> Córdoba Capital
+            </p>
+            <h1 className="mt-5 text-5xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-6xl lg:text-7xl">
+              Menos ruido.
+              <br />
+              Más estilo.
+            </h1>
+            <p className="mt-5 max-w-md text-sm leading-relaxed text-neutral-300 sm:text-base">
+              Prendas con identidad para acompañarte todos los días. Encontrá tu próxima favorita.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-4">
+              <a
+                href="#productos"
+                className="inline-flex min-h-12 items-center gap-3 rounded-full bg-white px-5 text-sm font-semibold text-neutral-950 transition hover:bg-neutral-200"
+              >
+                Ver colección <span aria-hidden="true">↓</span>
+              </a>
+              <span className="inline-flex items-center gap-2 text-xs font-medium text-neutral-300">
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                  <path d="M16 8.3c0 4.1-6 9-6 9s-6-4.9-6-9a6 6 0 1 1 12 0Z" stroke="currentColor" strokeWidth="1.4" />
+                  <circle cx="10" cy="8" r="2" stroke="currentColor" strokeWidth="1.4" />
+                </svg>
+                Envíos en Córdoba Capital
+              </span>
             </div>
-            <a
-              href="#productos"
-              className="inline-flex w-fit items-center gap-3 border-b border-neutral-900 pb-2 text-sm font-medium text-neutral-900 transition hover:gap-5"
-            >
-              Explorar colección <span aria-hidden="true">↓</span>
-            </a>
+          </div>
+
+          <div className="mx-auto w-full max-w-[540px]">
+            <img
+              src={logoCoraggioso}
+              alt="Logo de Coraggioso sobre una textura negra"
+              className="aspect-[1.42] w-full rounded-2xl border border-white/10 object-cover shadow-2xl shadow-black/40"
+            />
           </div>
         </div>
       </section>

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Producto, Variante } from '../lib/supabase';
+import { subscribeToVariantStockChanges } from '../lib/stockRealtime';
 
 export interface CartItem {
   key: string;
@@ -42,6 +43,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
       // Ignorar errores de almacenamiento privado
     }
   }, [items]);
+
+  useEffect(() => {
+    return subscribeToVariantStockChanges('carrito-stock', (varianteId, stock) => {
+      setItems((actuales) =>
+        actuales.map((item) =>
+          item.variante.id === varianteId
+            ? { ...item, variante: { ...item.variante, stock } }
+            : item
+        )
+      );
+    });
+  }, []);
 
   const addItem = (producto: Producto, variante: Variante, cantidad = 1) => {
     if (variante.stock <= 0) return;
@@ -107,6 +120,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// Keep the cart hook beside its provider; both share the same context.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useCart() {
   const ctx = useContext(CartContext);
   if (!ctx) throw new Error('useCart debe usarse dentro de CartProvider');

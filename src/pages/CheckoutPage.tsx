@@ -16,43 +16,30 @@ const mensajeErrorAvisoTransferencia =
 const numeroTiendaWhatsapp =
   ((import.meta.env.VITE_STORE_WHATSAPP as string | undefined) ?? '').replace(/\D/g, '');
 const whatsappConfigurado = /^\d{10,15}$/.test(numeroTiendaWhatsapp);
+const localidadEnvioTienda = 'Córdoba';
+const provinciaEnvioTienda = 'Córdoba';
 
 interface DireccionGeoref {
   nomenclatura: string;
 }
-
-const provinciasArgentina = [
-  'Buenos Aires',
-  'Catamarca',
-  'Chaco',
-  'Chubut',
-  'Ciudad Autónoma de Buenos Aires',
-  'Córdoba',
-  'Corrientes',
-  'Entre Ríos',
-  'Formosa',
-  'Jujuy',
-  'La Pampa',
-  'La Rioja',
-  'Mendoza',
-  'Misiones',
-  'Neuquén',
-  'Río Negro',
-  'Salta',
-  'San Juan',
-  'San Luis',
-  'Santa Cruz',
-  'Santa Fe',
-  'Santiago del Estero',
-  'Tierra del Fuego',
-  'Tucumán',
-];
 
 function esDireccionGeoref(valor: unknown): valor is DireccionGeoref {
   return typeof valor === 'object'
     && valor !== null
     && 'nomenclatura' in valor
     && typeof valor.nomenclatura === 'string';
+}
+
+function esResultadoPedido(
+  valor: unknown
+): valor is { pedido_id: string; total: number | string } {
+  return typeof valor === 'object'
+    && valor !== null
+    && 'pedido_id' in valor
+    && typeof valor.pedido_id === 'string'
+    && 'total' in valor
+    && (typeof valor.total === 'number' || typeof valor.total === 'string')
+    && Number.isFinite(Number(valor.total));
 }
 
 export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
@@ -63,8 +50,6 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
   const [email, setEmail] = useState(perfil?.email ?? '');
   const [tipoEntrega, setTipoEntrega] = useState<TipoEntrega>('retiro');
   const [direccion, setDireccion] = useState(perfil?.direccion ?? '');
-  const [localidad, setLocalidad] = useState('');
-  const [provincia, setProvincia] = useState('Córdoba');
   const [detalleDireccion, setDetalleDireccion] = useState('');
   const [direccionesSugeridas, setDireccionesSugeridas] = useState<DireccionGeoref[]>([]);
   const [direccionSeleccionada, setDireccionSeleccionada] = useState<DireccionGeoref | null>(null);
@@ -83,7 +68,6 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
   const [transferenciaInformada, setTransferenciaInformada] = useState(false);
   const [avisandoTransferencia, setAvisandoTransferencia] = useState(false);
   const [errorAvisoTransferencia, setErrorAvisoTransferencia] = useState<string | null>(null);
-  const userId = perfil?.id;
 
   const limpiarVerificacionDireccion = () => {
     setDireccionSeleccionada(null);
@@ -92,8 +76,8 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
   };
 
   const buscarDireccion = async () => {
-    if (!direccion.trim() || !localidad.trim()) {
-      setErrorDireccion('Ingresá la calle, altura y localidad para verificar la dirección.');
+    if (!direccion.trim()) {
+      setErrorDireccion('Ingresá la calle y altura para verificar la dirección.');
       return;
     }
 
@@ -105,8 +89,8 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
     try {
       const parametros = new URLSearchParams({
         direccion: direccion.trim(),
-        localidad: localidad.trim(),
-        provincia,
+        localidad: localidadEnvioTienda,
+        provincia: provinciaEnvioTienda,
         max: '5',
       });
       const response = await fetch(`https://apis.datos.gob.ar/georef/api/direcciones?${parametros}`);
@@ -127,7 +111,7 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
 
       setDireccionesSugeridas(respuesta.direcciones);
       if (respuesta.direcciones.length === 0) {
-        setErrorDireccion('No encontramos esa dirección. Revisá la calle, altura, localidad y provincia.');
+        setErrorDireccion('No encontramos esa dirección en Córdoba Capital. Revisá la calle y la altura.');
       }
     } catch (error) {
       console.error('No se pudo verificar la dirección con GeoRef.', error);
@@ -170,46 +154,43 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
     setErrorReintentable(false);
 
     try {
-      const { data: pedido, error: errPedido } = await supabase
-        .from('pedidos')
-        .insert({
-          user_id: userId ?? null,
-          cliente_nombre: nombre.trim(),
-          cliente_telefono: telefono.trim(),
-          cliente_email: email.trim() || null,
-          metodo_pago: metodoPago,
-          tipo_entrega: tipoEntrega,
-          direccion_envio: tipoEntrega === 'envio' ? direccionCompleta : null,
-          notas: notas.trim() || null,
-          total: subtotal,
-        })
-        .select('id')
-        .single();
+      const { data, error: errPedido } = await supabase.rpc('crear_pedido_con_stock', {
+        p_cliente_nombre: nombre.trim(),
+        p_cliente_telefono: telefono.trim(),
+        p_cliente_email: email.trim() || null,
+        p_metodo_pago: metodoPago,
+        p_tipo_entrega: tipoEntrega,
+        p_direccion_envio: tipoEntrega === 'envio' ? direccionCompleta : null,
+        p_notas: notas.trim() || null,
+        p_items: items.map((item) => ({
+          variante_id: item.variante.id,
+          cantidad: item.cantidad,
+        })),
+      });
 
-      if (errPedido || !pedido) {
-        setError('No pudimos registrar el pedido. Revisá los datos e intentá nuevamente.');
-        setErrorReintentable(Boolean(errPedido));
+      if (errPedido) {
+        const stockAgotado = errPedido.message.includes('STOCK_INSUFICIENTE');
+        if (stockAgotado) {
+          setError('Se agotó el stock de una de las prendas. Volvé al catálogo y revisá tu carrito.');
+        } else {
+          console.error('No se pudo crear el pedido con reserva de stock.', errPedido);
+          setError(
+            errPedido.code === 'PGRST202'
+              ? 'La validación de stock todavía no está habilitada en el servidor. Contactá a la tienda antes de volver a intentar.'
+              : 'No pudimos registrar el pedido. Revisá los datos e intentá nuevamente.'
+          );
+        }
+        setErrorReintentable(!stockAgotado);
         pedidoEnProceso.current = false;
         setEnviando(false);
         ventanaWhatsApp?.close();
         return;
       }
 
-      const itemsPayload = items.map((item) => ({
-        pedido_id: pedido.id,
-        producto_id: item.producto.id,
-        variante_id: item.variante.id,
-        nombre_producto: item.producto.nombre,
-        talle: item.variante.talle,
-        color: item.variante.color,
-        cantidad: item.cantidad,
-        precio_unitario: item.producto.precio,
-      }));
-
-      const { error: errItems } = await supabase.from('pedido_items').insert(itemsPayload);
-      if (errItems) {
-        console.error('No se pudo guardar el detalle del pedido.', errItems);
-        setError('El pedido se creó, pero no pudimos guardar sus prendas. Contactanos antes de volver a intentarlo.');
+      const resultadoPedido = Array.isArray(data) ? data[0] : null;
+      if (!esResultadoPedido(resultadoPedido)) {
+        console.error('La función de pedidos devolvió una respuesta inválida.', data);
+        setError('No pudimos confirmar el pedido. Contactá a la tienda antes de volver a intentarlo.');
         setErrorReintentable(false);
         pedidoEnProceso.current = false;
         setEnviando(false);
@@ -217,19 +198,21 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
         return;
       }
 
+      const pedidoId = resultadoPedido.pedido_id;
+      const totalPedido = Number(resultadoPedido.total);
       const cantidadProductos = items.reduce((total, item) => total + item.cantidad, 0);
       const mensajeWhatsapp = [
         `Hola, soy ${nombre.trim()}.`,
         cantidadProductos === 1
           ? 'Solicité el siguiente producto:'
           : 'Solicité estos productos:',
-        `Pedido: #${pedido.id.slice(0, 8)}`,
+        `Pedido: #${pedidoId.slice(0, 8)}`,
         `Teléfono: ${telefono.trim()}`,
         ...items.map(
           (item) =>
             `- ${item.producto.nombre} (${item.variante.talle} · ${item.variante.color}) — ${formatPrice(item.producto.precio)} c/u ×${item.cantidad} = ${formatPrice(item.producto.precio * item.cantidad)}`
         ),
-        `Monto total: ${formatPrice(subtotal)}`,
+        `Monto total: ${formatPrice(totalPedido)}`,
         `Método de pago: ${metodoPago === 'transferencia' ? 'Transferencia bancaria a Bancor (pendiente de verificación)' : 'Efectivo'}`,
         ...(metodoPago === 'transferencia'
           ? ['Después de transferir, adjuntaré el comprobante en este chat para que verifiquen el ingreso.']
@@ -250,10 +233,10 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
           ventanaWhatsApp.close();
         }
       }
-      setMontoPedido(subtotal);
+      setMontoPedido(totalPedido);
       clearCart();
       setEnviando(false);
-      setPedidoCreadoId(pedido.id);
+      setPedidoCreadoId(pedidoId);
     } catch (error) {
       console.error('No se pudo registrar el pedido.', error);
       setError('No pudimos registrar el pedido por un problema de conexión. Intentá nuevamente.');
@@ -272,10 +255,8 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
     nombre,
     notas,
     pedidoCreadoId,
-    subtotal,
     telefono,
     tipoEntrega,
-    userId,
   ]);
 
   const informarTransferencia = useCallback(async () => {
@@ -546,54 +527,25 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
 
             {tipoEntrega === 'envio' && (
               <div className="space-y-3">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <label className="space-y-1.5 text-xs font-medium text-neutral-700">
-                    Calle y altura *
-                    <input
-                      type="text"
-                      required
-                      value={direccion}
-                      disabled={enviando || buscandoDireccion}
-                      onChange={(e) => {
-                        setDireccion(e.target.value);
-                        limpiarVerificacionDireccion();
-                      }}
-                      placeholder="Ej.: Av. Colón 1234"
-                      className="w-full h-11 px-3.5 rounded-xl border border-neutral-300 text-sm font-normal text-neutral-900"
-                    />
-                  </label>
-                  <label className="space-y-1.5 text-xs font-medium text-neutral-700">
-                    Localidad *
-                    <input
-                      type="text"
-                      required
-                      value={localidad}
-                      disabled={enviando || buscandoDireccion}
-                      onChange={(e) => {
-                        setLocalidad(e.target.value);
-                        limpiarVerificacionDireccion();
-                      }}
-                      placeholder="Ej.: Córdoba"
-                      className="w-full h-11 px-3.5 rounded-xl border border-neutral-300 text-sm font-normal text-neutral-900"
-                    />
-                  </label>
-                </div>
                 <label className="block space-y-1.5 text-xs font-medium text-neutral-700">
-                  Provincia *
-                  <select
-                    value={provincia}
+                  Calle y altura *
+                  <input
+                    type="text"
+                    required
+                    value={direccion}
                     disabled={enviando || buscandoDireccion}
                     onChange={(e) => {
-                      setProvincia(e.target.value);
+                      setDireccion(e.target.value);
                       limpiarVerificacionDireccion();
                     }}
-                    className="w-full h-11 px-3.5 rounded-xl border border-neutral-300 bg-white text-sm font-normal text-neutral-900"
-                  >
-                    {provinciasArgentina.map((nombreProvincia) => (
-                      <option key={nombreProvincia} value={nombreProvincia}>{nombreProvincia}</option>
-                    ))}
-                  </select>
+                    placeholder="Ej.: Av. Colón 1234"
+                    className="w-full h-11 px-3.5 rounded-xl border border-neutral-300 text-sm font-normal text-neutral-900"
+                  />
                 </label>
+                <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Zona de envío</p>
+                  <p className="mt-1 text-sm font-semibold text-neutral-900">Córdoba Capital</p>
+                </div>
                 <label className="block space-y-1.5 text-xs font-medium text-neutral-700">
                   Piso, departamento o referencia <span className="font-normal text-neutral-500">(opcional)</span>
                   <input
@@ -606,7 +558,7 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
                   />
                 </label>
                 <p className="text-xs leading-relaxed text-neutral-500">
-                  La dirección se consulta con GeoRef, el servicio de direcciones de Argentina, para comprobar que exista.
+                  Por ahora hacemos envíos solo dentro de Córdoba Capital. La dirección se consulta con GeoRef para comprobar que exista.
                 </p>
                 <button
                   type="button"

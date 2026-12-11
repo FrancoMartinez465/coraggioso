@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase, type EstadoPedido, type Producto } from '../lib/supabase';
 import { formatPrice } from '../lib/formatPrice';
+import { subscribeToVariantStockChanges } from '../lib/stockRealtime';
 
 interface PedidoAdmin {
   id: string;
@@ -112,6 +113,21 @@ export function AdminPage() {
       activo = false;
       window.clearTimeout(inicializacion);
     };
+  }, []);
+
+  useEffect(() => {
+    return subscribeToVariantStockChanges('admin-stock', (varianteId, stock) => {
+      setProductos((actuales) =>
+        actuales.map((producto) => ({
+          ...producto,
+          variantes: producto.variantes?.map((variante) =>
+            variante.id === varianteId
+              ? { ...variante, stock }
+              : variante
+          ),
+        }))
+      );
+    });
   }, []);
 
   const crearProducto = async (e: FormEvent) => {
@@ -312,14 +328,34 @@ export function AdminPage() {
   };
 
   const cambiarEstadoPedido = async (id: string, estado: EstadoPedido) => {
-    await supabase.from('pedidos').update({ estado }).eq('id', id);
+    setError(null);
+    const { error: errorActualizacion } = await supabase.from('pedidos').update({ estado }).eq('id', id);
+    if (errorActualizacion) {
+      setError(
+        errorActualizacion.message.includes('STOCK_INSUFICIENTE')
+          ? 'No hay stock suficiente para reactivar este pedido.'
+          : `No se pudo actualizar el pedido: ${errorActualizacion.message}`
+      );
+      return;
+    }
+
     setPedidos((prev) => prev.map((p) => (p.id === id ? { ...p, estado } : p)));
+    void cargarTodo();
   };
 
   const actualizarStock = async (varianteId: string, nuevoStock: number) => {
     if (nuevoStock < 0) return;
-    await supabase.from('variantes').update({ stock: nuevoStock }).eq('id', varianteId);
-    cargarTodo();
+    const { error: errorActualizacion } = await supabase
+      .from('variantes')
+      .update({ stock: nuevoStock })
+      .eq('id', varianteId);
+    if (errorActualizacion) {
+      setError(`No se pudo actualizar el stock: ${errorActualizacion.message}`);
+      return;
+    }
+
+    setError(null);
+    void cargarTodo();
   };
 
   return (
@@ -347,6 +383,12 @@ export function AdminPage() {
           </button>
         </div>
       </div>
+
+      {error && (
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {error}
+        </p>
+      )}
 
       {tab === 'pedidos' ? (
         <div className="space-y-4">
@@ -609,7 +651,6 @@ export function AdminPage() {
                 El talle, color y stock se mantienen; podés ajustar el stock desde la lista de prendas.
               </p>
             )}
-            {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             {msg && <p role="status" className="text-sm text-emerald-700">{msg}</p>}
             <div className="flex gap-2">
               <button
