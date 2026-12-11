@@ -33,6 +33,29 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const iniciarConGoogle = async () => {
+    setCargando(true);
+    setError(null);
+    setMensaje(null);
+
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+        },
+      });
+
+      if (oauthError) {
+        setError(`No pudimos iniciar con Google: ${oauthError.message}`);
+      }
+    } catch {
+      setError('No pudimos conectar con Google. Intentá nuevamente.');
+    } finally {
+      setCargando(false);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (modoRegistro && password !== confirmarPassword) {
@@ -396,6 +419,28 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                   {cargando ? 'Procesando...' : modoRegistro ? 'Crear cuenta' : 'Ingresar'}
                 </button>
               </form>
+
+              <div className="mt-5">
+                <div className="relative flex items-center">
+                  <div className="flex-1 border-t border-neutral-200" />
+                  <span className="px-3 text-xs text-neutral-500">o continuar con</span>
+                  <div className="flex-1 border-t border-neutral-200" />
+                </div>
+                <button
+                  type="button"
+                  disabled={cargando}
+                  onClick={iniciarConGoogle}
+                  className="mt-4 flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-neutral-300 bg-white text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 disabled:cursor-wait disabled:opacity-50"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5">
+                    <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.85Z" />
+                    <path fill="#34A853" d="M12 24c3.24 0 5.96-1.08 7.95-2.92l-3.87-3c-1.08.72-2.46 1.15-4.08 1.15-3.14 0-5.8-2.12-6.75-4.97H1.25v3.09A12 12 0 0 0 12 24Z" />
+                    <path fill="#FBBC05" d="M5.25 14.26a7.2 7.2 0 0 1 0-4.52V6.65h-4A12 12 0 0 0 0 12c0 1.94.46 3.77 1.25 5.35l4-3.09Z" />
+                    <path fill="#EA4335" d="M12 4.77c1.77 0 3.35.61 4.6 1.81l3.45-3.45C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.25 6.65l4 3.09C6.2 6.89 8.86 4.77 12 4.77Z" />
+                  </svg>
+                  Continuar con Google
+                </button>
+              </div>
 
               <div className="mt-6 border-t border-neutral-200 pt-5 text-center">
                 <p className="text-sm text-neutral-600">
