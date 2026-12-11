@@ -54,7 +54,7 @@ npm run build
 - Creá el bucket de Storage `prendas` y configurá sus políticas para permitir la lectura de imágenes y restringir las cargas a administradores.
 - Habilitá la confirmación de correo para el proveedor Email. En la plantilla **Confirm signup**, incluí `{{ .Token }}` para enviar el código; la pantalla acepta códigos de 6 u 8 dígitos.
 - Para habilitar Google, configurá el proveedor en **Authentication → Sign In / Providers → Google** con las credenciales OAuth de Google. En Google Cloud, agregá como URI de redirección `https://<project-ref>.supabase.co/auth/v1/callback`; en **Authentication → URL Configuration**, permití las URLs local y de producción de la tienda.
-- El acceso con email se realiza con correo y contraseña. El nombre de usuario se guarda como metadato de la cuenta, pero no se utiliza como credencial.
+- El acceso con email se realiza con correo y contraseña. El nombre de usuario se completa automáticamente con el nombre y apellido, y no se utiliza como credencial.
 - El rol se administra en el perfil de Supabase; no se solicita ni se asigna desde el formulario público de registro.
 
 El archivo `.env` está excluido de Git mediante `.gitignore`. No se publica credenciales privadas ni datos reales de usuarios en el repositorio.

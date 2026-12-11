@@ -22,7 +22,6 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   const [nombre, setNombre] = useState('');
   const [apellido, setApellido] = useState('');
   const [genero, setGenero] = useState('');
-  const [nombreUsuario, setNombreUsuario] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmarPassword, setConfirmarPassword] = useState('');
@@ -70,15 +69,16 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
 
     try {
       if (modoRegistro) {
+        const nombreCompleto = `${nombre.trim()} ${apellido.trim()}`.trim();
         const { data, error: err } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: {
             data: {
-              nombre: `${nombre.trim()} ${apellido.trim()}`,
+              nombre: nombreCompleto,
               apellido: apellido.trim(),
               genero,
-              nombre_usuario: nombreUsuario.trim(),
+              nombre_usuario: nombreCompleto,
             },
           },
         });
@@ -334,26 +334,6 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                     className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-base text-neutral-950 placeholder:text-neutral-400 transition focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
                   />
                 </div>
-                {modoRegistro && (
-                  <div>
-                    <label htmlFor="nombre-usuario" className="mb-2 block text-sm font-medium text-neutral-800">
-                      Nombre de usuario
-                    </label>
-                    <input
-                      id="nombre-usuario"
-                      type="text"
-                      autoComplete="nickname"
-                      required
-                      value={nombreUsuario}
-                      onChange={(e) => setNombreUsuario(e.target.value)}
-                      placeholder="Elegí un nombre de usuario"
-                      className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-base text-neutral-950 placeholder:text-neutral-400 transition focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
-                    />
-                    <p className="mt-1.5 text-xs text-neutral-500">
-                      Por ahora vas a ingresar con tu correo electrónico.
-                    </p>
-                  </div>
-                )}
                 <div>
                   <label htmlFor="password" className="mb-2 block text-sm font-medium text-neutral-800">
                     Contraseña
