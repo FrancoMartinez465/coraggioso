@@ -319,7 +319,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
           </p>
           <div className="mt-8 h-px w-16 bg-neutral-900" />
           <p className="mt-4 text-xs font-medium uppercase tracking-[0.16em] text-neutral-500">
-            Indumentaria Coraggioso
+            Marroquinería Coraggioso
           </p>
         </div>
 

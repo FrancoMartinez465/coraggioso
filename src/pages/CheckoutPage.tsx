@@ -171,7 +171,7 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
       if (errPedido) {
         const stockAgotado = errPedido.message.includes('STOCK_INSUFICIENTE');
         if (stockAgotado) {
-          setError('Se agotó el stock de una de las prendas. Volvé al catálogo y revisá tu carrito.');
+          setError('Se agotó el stock de uno de los productos. Volvé al catálogo y revisá tu carrito.');
         } else {
           console.error('No se pudo crear el pedido con reserva de stock.', errPedido);
           setError(
@@ -447,7 +447,7 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
   if (items.length === 0) {
     return (
       <section className="max-w-xl mx-auto px-3 sm:px-6 py-12 text-center space-y-4">
-        <p className="text-neutral-600 text-sm">No tenés prendas en el carrito para finalizar la compra.</p>
+        <p className="text-neutral-600 text-sm">No tenés productos en el carrito para finalizar la compra.</p>
         <button
           type="button"
           onClick={onBack}
@@ -466,7 +466,7 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
         onClick={onBack}
         className="text-sm text-neutral-600 hover:text-neutral-900 mb-4 cursor-pointer"
       >
-        ← Volver y agregar prendas
+        ← Volver y agregar productos
       </button>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
@@ -705,7 +705,7 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
         <aside className="lg:col-span-5">
           <div className="bg-white p-4 sm:p-6 rounded-2xl border border-neutral-200 space-y-4 sticky top-20">
             <h2 className="text-base font-bold text-neutral-900">
-              Resumen del pedido <span className="text-sm font-medium text-neutral-500">({totalItems} {totalItems === 1 ? 'prenda' : 'prendas'})</span>
+              Resumen del pedido <span className="text-sm font-medium text-neutral-500">({totalItems} {totalItems === 1 ? 'producto' : 'productos'})</span>
             </h2>
             <div className="divide-y divide-neutral-100">
               {items.map((item) => (
@@ -715,7 +715,7 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
                       {item.producto.nombre} <span className="text-neutral-500">×{item.cantidad}</span>
                     </p>
                     <p className="text-xs text-neutral-500">
-                      Talle {item.variante.talle} · {item.variante.color}
+                      Variante {item.variante.talle} · {item.variante.color}
                     </p>
                   </div>
                   <span className="font-semibold text-neutral-900 shrink-0">
@@ -735,7 +735,7 @@ export function CheckoutPage({ perfil, onSuccess, onBack }: CheckoutPageProps) {
               onClick={onBack}
               className="w-full min-h-11 rounded-xl border border-neutral-300 bg-white px-4 text-sm font-semibold text-neutral-800 hover:border-neutral-500 hover:bg-neutral-50 cursor-pointer"
             >
-              + Seguir agregando prendas
+              + Seguir agregando productos
             </button>
             <p className="text-center text-xs text-neutral-500">
               El carrito se conserva al volver al catálogo.

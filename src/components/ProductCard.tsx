@@ -82,6 +82,11 @@ export function ProductCard({ producto }: ProductCardProps) {
 
       <div className="flex flex-1 flex-col justify-between gap-4 pt-4">
         <div>
+          {producto.categoria && (
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-neutral-500">
+              {producto.categoria}
+            </p>
+          )}
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-medium text-neutral-950 text-base leading-snug">
               {producto.nombre}
@@ -127,7 +132,7 @@ export function ProductCard({ producto }: ProductCardProps) {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-neutral-500">
-                  Talle
+                  Variante
                 </span>
                 {varianteActiva && varianteActiva.stock > 0 && (
                   <span className="text-[11px] text-neutral-500">

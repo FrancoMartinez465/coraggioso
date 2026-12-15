@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { supabase, type EstadoPedido, type Producto } from '../lib/supabase';
+import { CATEGORIAS_PRODUCTO, supabase, type CategoriaProducto, type EstadoPedido, type Producto } from '../lib/supabase';
 import { formatPrice } from '../lib/formatPrice';
 import { subscribeToVariantStockChanges } from '../lib/stockRealtime';
 
@@ -40,6 +40,7 @@ export function AdminPage() {
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
 
   const [nombre, setNombre] = useState('');
+  const [categoria, setCategoria] = useState<CategoriaProducto | ''>('');
   const [descripcion, setDescripcion] = useState('');
   const [precio, setPrecio] = useState('');
   const [talle, setTalle] = useState('');
@@ -66,6 +67,7 @@ export function AdminPage() {
   const limpiarFormulario = () => {
     setEditingProductId(null);
     setNombre('');
+    setCategoria('');
     setDescripcion('');
     setPrecio('');
     setTalle('');
@@ -78,6 +80,7 @@ export function AdminPage() {
   const prepararEdicion = (producto: Producto) => {
     setEditingProductId(producto.id);
     setNombre(producto.nombre);
+    setCategoria(producto.categoria ?? '');
     setDescripcion(producto.descripcion ?? '');
     setPrecio(String(producto.precio));
     setArchivo(null);
@@ -95,7 +98,7 @@ export function AdminPage() {
         .order('created_at', { ascending: false }),
       supabase
         .from('productos')
-        .select('id, nombre, descripcion, precio, imagen_url, activo, variantes(id, producto_id, talle, color, stock)')
+        .select('id, nombre, categoria, descripcion, precio, imagen_url, activo, variantes(id, producto_id, talle, color, stock)')
         .order('created_at', { ascending: false }),
     ]);
     if (!estaActivo()) return;
@@ -134,7 +137,7 @@ export function AdminPage() {
     e.preventDefault();
     if (!archivo) {
       setMsg(null);
-      setError('Seleccioná una foto de la prenda.');
+      setError('Seleccioná una foto del producto.');
       return;
     }
 
@@ -142,6 +145,7 @@ export function AdminPage() {
     const stockNumerico = Number(stock);
     if (
       !nombre.trim() ||
+      !categoria ||
       !color.trim() ||
       precio.trim() === '' ||
       !Number.isFinite(precioNumerico) ||
@@ -151,7 +155,7 @@ export function AdminPage() {
       stockNumerico < 0
     ) {
       setMsg(null);
-      setError('Completá nombre, precio, color y stock con valores válidos.');
+      setError('Completá categoría, nombre, precio, color y stock con valores válidos.');
       return;
     }
 
@@ -175,6 +179,7 @@ export function AdminPage() {
         .from('productos')
         .insert({
           nombre: nombre.trim(),
+          categoria,
           descripcion: descripcion.trim() || null,
           precio: precioNumerico,
           imagen_url: pubUrl.publicUrl,
@@ -188,8 +193,8 @@ export function AdminPage() {
         const detalle = prodErr?.message ?? 'No se recibió el producto creado.';
         setError(
           cleanupErr
-            ? `No se pudo guardar la prenda: ${detalle}. Tampoco se pudo limpiar la foto: ${cleanupErr.message}`
-            : `No se pudo guardar la prenda: ${detalle}`
+            ? `No se pudo guardar el producto: ${detalle}. Tampoco se pudo limpiar la foto: ${cleanupErr.message}`
+            : `No se pudo guardar el producto: ${detalle}`
         );
         return;
       }
@@ -209,7 +214,7 @@ export function AdminPage() {
 
         if (rollbackErr) {
           setError(
-            `No se pudo guardar el talle, color y stock (${varianteErr.message}). El producto quedó creado porque no se pudo revertir: ${rollbackErr.message}`
+            `No se pudo guardar la variante, color y stock (${varianteErr.message}). El producto quedó creado porque no se pudo revertir: ${rollbackErr.message}`
           );
           return;
         }
@@ -224,10 +229,10 @@ export function AdminPage() {
       }
 
       limpiarFormulario();
-      setMsg('Prenda publicada correctamente.');
+      setMsg('Producto publicado correctamente.');
       void cargarTodo();
     } catch {
-      setError('Ocurrió un error al publicar la prenda. Revisá la conexión e intentá nuevamente.');
+      setError('Ocurrió un error al publicar el producto. Revisá la conexión e intentá nuevamente.');
     } finally {
       setGuardando(false);
     }
@@ -240,19 +245,20 @@ export function AdminPage() {
     const precioNumerico = Number(precio);
     if (
       !nombre.trim() ||
+      !categoria ||
       precio.trim() === '' ||
       !Number.isFinite(precioNumerico) ||
       precioNumerico < 0
     ) {
       setMsg(null);
-      setError('Completá el nombre y un precio válido.');
+      setError('Completá categoría, nombre y un precio válido.');
       return;
     }
 
     const productoActual = productos.find((producto) => producto.id === editingProductId);
     if (!productoActual) {
       setMsg(null);
-      setError('No se encontró la prenda que querés editar. Actualizá la lista e intentá nuevamente.');
+      setError('No se encontró el producto que querés editar. Actualizá la lista e intentá nuevamente.');
       return;
     }
 
@@ -281,6 +287,7 @@ export function AdminPage() {
         .from('productos')
         .update({
           nombre: nombre.trim(),
+          categoria,
           descripcion: descripcion.trim() || null,
           precio: precioNumerico,
           ...(nuevaFotoUrl ? { imagen_url: nuevaFotoUrl } : {}),
@@ -318,10 +325,10 @@ export function AdminPage() {
       }
 
       limpiarFormulario();
-      setMsg(`Prenda actualizada correctamente.${avisoLimpieza ?? ''}`);
+      setMsg(`Producto actualizado correctamente.${avisoLimpieza ?? ''}`);
       void cargarTodo();
     } catch {
-      setError('Ocurrió un error al actualizar la prenda. Revisá la conexión e intentá nuevamente.');
+      setError('Ocurrió un error al actualizar el producto. Revisá la conexión e intentá nuevamente.');
     } finally {
       setGuardando(false);
     }
@@ -379,7 +386,7 @@ export function AdminPage() {
               tab === 'productos' ? 'bg-neutral-900 text-white' : 'bg-white border border-neutral-300 text-neutral-700'
             }`}
           >
-            Prendas y stock ({productos.length})
+            Productos y stock ({productos.length})
           </button>
         </div>
       </div>
@@ -480,6 +487,11 @@ export function AdminPage() {
                           <option value="entregado">Entregado</option>
                           <option value="cancelado">Cancelado</option>
                         </select>
+                        {categoria === 'Accesorios' && (
+                          <p className="mt-1.5 text-xs text-neutral-500">
+                            Para llaveros, portaencendedores y accesorios similares.
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -511,7 +523,7 @@ export function AdminPage() {
                         <li key={it.id} className="flex items-center justify-between gap-3 py-3 text-sm text-neutral-800">
                           <div className="min-w-0">
                             <p className="truncate font-medium">{it.nombre_producto}</p>
-                            <p className="mt-0.5 text-xs text-neutral-500">Talle {it.talle} · {it.color}</p>
+                            <p className="mt-0.5 text-xs text-neutral-500">Variante {it.talle} · {it.color}</p>
                           </div>
                           <span className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-neutral-700">
                             ×{it.cantidad}
@@ -533,7 +545,7 @@ export function AdminPage() {
             onSubmit={(e) => (editingProductId ? editarProducto(e) : crearProducto(e))}
             className="lg:col-span-5 h-fit space-y-4 rounded-2xl border border-neutral-200 bg-white p-5"
           >
-            <h2 className="font-bold text-neutral-900">{editingProductId ? 'Editar prenda' : 'Nueva prenda'}</h2>
+            <h2 className="font-bold text-neutral-900">{editingProductId ? 'Editar producto' : 'Nuevo producto'}</h2>
             <div>
               <label htmlFor="producto-nombre" className="mb-1.5 block text-sm font-medium text-neutral-800">
                 Nombre <span className="text-red-700">*</span>
@@ -544,9 +556,26 @@ export function AdminPage() {
                 required
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
-                placeholder="Ej.: Campera tejida"
+                placeholder="Ej.: Cartera"
                 className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
               />
+            </div>
+            <div>
+              <label htmlFor="producto-categoria" className="mb-1.5 block text-sm font-medium text-neutral-800">
+                Categoría <span className="text-red-700">*</span>
+              </label>
+              <select
+                id="producto-categoria"
+                required
+                value={categoria}
+                onChange={(e) => setCategoria(e.target.value as CategoriaProducto | '')}
+                className="h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 text-sm"
+              >
+                <option value="" disabled>Elegí una categoría</option>
+                {CATEGORIAS_PRODUCTO.map((opcion) => (
+                  <option key={opcion} value={opcion}>{opcion}</option>
+                ))}
+              </select>
             </div>
             <div>
               <label htmlFor="producto-foto" className="mb-1.5 block text-sm font-medium text-neutral-800">
@@ -590,7 +619,7 @@ export function AdminPage() {
                 rows={3}
                 value={descripcion}
                 onChange={(e) => setDescripcion(e.target.value)}
-                placeholder="Detalles de la prenda"
+                placeholder="Detalles del producto"
                 className="w-full rounded-xl border border-neutral-300 p-3 text-sm"
               />
             </div>
@@ -630,14 +659,14 @@ export function AdminPage() {
                 </div>
                 <div>
                   <label htmlFor="producto-talle" className="mb-1.5 block text-sm font-medium text-neutral-800">
-                    Talle <span className="font-normal text-neutral-500">(opcional)</span>
+                    Variante <span className="font-normal text-neutral-500">(opcional)</span>
                   </label>
                   <input
                     id="producto-talle"
                     type="text"
                     value={talle}
                     onChange={(e) => setTalle(e.target.value)}
-                    placeholder="Dejá vacío si es talle único"
+                    placeholder="Dejá vacío si es variante única"
                     className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
                   />
                   <p className="mt-1.5 text-xs text-neutral-500">
@@ -648,7 +677,7 @@ export function AdminPage() {
             )}
             {editingProductId && (
               <p className="text-xs text-neutral-500">
-                El talle, color y stock se mantienen; podés ajustar el stock desde la lista de prendas.
+                Las variantes y el stock se mantienen; podés ajustar el stock desde la lista de productos.
               </p>
             )}
             {msg && <p role="status" className="text-sm text-emerald-700">{msg}</p>}
@@ -658,7 +687,7 @@ export function AdminPage() {
                 disabled={guardando}
                 className="flex-1 h-11 rounded-xl bg-neutral-900 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
               >
-                {guardando ? 'Guardando...' : editingProductId ? 'Guardar cambios' : 'Publicar prenda'}
+                {guardando ? 'Guardando...' : editingProductId ? 'Guardar cambios' : 'Publicar producto'}
               </button>
               {editingProductId && (
                 <button
@@ -686,12 +715,13 @@ export function AdminPage() {
                     <h3 className="font-bold text-sm text-neutral-900 truncate">{prod.nombre}</h3>
                     <span className="font-semibold text-sm">{formatPrice(Number(prod.precio))}</span>
                   </div>
+                  <p className="text-xs text-neutral-500">{prod.categoria ?? 'Sin categoría'}</p>
                   <button
                     type="button"
                     onClick={() => prepararEdicion(prod)}
                     className="text-xs font-semibold text-neutral-700 underline underline-offset-2 cursor-pointer"
                   >
-                    Editar prenda
+                    Editar producto
                   </button>
                   <div className="flex flex-wrap gap-2">
                     {(prod.variantes ?? []).map((v) => (

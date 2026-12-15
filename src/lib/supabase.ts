@@ -10,6 +10,9 @@ export type MetodoPago = 'efectivo' | 'transferencia' | 'tarjeta';
 export type TipoEntrega = 'envio' | 'retiro';
 export type EstadoPedido = 'pendiente' | 'pagado' | 'preparando' | 'entregado' | 'cancelado';
 
+export const CATEGORIAS_PRODUCTO = ['Carteras', 'Midoris', 'Accesorios'] as const;
+export type CategoriaProducto = (typeof CATEGORIAS_PRODUCTO)[number];
+
 export interface Perfil {
   id: string;
   email: string;
@@ -31,6 +34,7 @@ export interface Variante {
 export interface Producto {
   id: string;
   nombre: string;
+  categoria: CategoriaProducto | null;
   descripcion: string | null;
   precio: number;
   imagen_url: string;

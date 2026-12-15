@@ -1,12 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
-import { supabase, type Producto } from '../lib/supabase';
+import { CATEGORIAS_PRODUCTO, supabase, type CategoriaProducto, type Producto } from '../lib/supabase';
 import { ProductCard } from '../components/ProductCard';
 import logoCoraggioso from '../../logo.jpeg';
 import { subscribeToVariantStockChanges } from '../lib/stockRealtime';
 
+type FiltroCategoria = CategoriaProducto | 'todas' | 'sin_categoria';
+
+interface OpcionFiltroCategoria {
+  id: FiltroCategoria;
+  etiqueta: string;
+  cantidad: number;
+}
+
 export function CatalogPage() {
   const [productos, setProductos] = useState<Producto[]>([]);
   const [busqueda, setBusqueda] = useState('');
+  const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<FiltroCategoria>('todas');
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,7 +26,7 @@ export function CatalogPage() {
       setCargando(true);
       const { data, error: err } = await supabase
         .from('productos')
-        .select('id, nombre, descripcion, precio, imagen_url, activo, variantes(id, producto_id, talle, color, stock)')
+        .select('id, nombre, categoria, descripcion, precio, imagen_url, activo, variantes(id, producto_id, talle, color, stock)')
         .eq('activo', true)
         .order('created_at', { ascending: false });
 
@@ -55,13 +64,31 @@ export function CatalogPage() {
 
   const filtrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    if (!q) return productos;
-    return productos.filter(
-      (p) =>
-        p.nombre.toLowerCase().includes(q) ||
-        (p.descripcion && p.descripcion.toLowerCase().includes(q))
-    );
-  }, [productos, busqueda]);
+    return productos.filter((p) => {
+      const coincideCategoria = categoriaSeleccionada === 'todas'
+        || (categoriaSeleccionada === 'sin_categoria' ? !p.categoria : p.categoria === categoriaSeleccionada);
+      const coincideBusqueda = !q
+        || p.nombre.toLowerCase().includes(q)
+        || (p.descripcion?.toLowerCase().includes(q) ?? false);
+      return coincideCategoria && coincideBusqueda;
+    });
+  }, [productos, busqueda, categoriaSeleccionada]);
+
+  const opcionesCategoria = useMemo<OpcionFiltroCategoria[]>(() => {
+    const opciones: OpcionFiltroCategoria[] = [
+      { id: 'todas', etiqueta: 'Todos', cantidad: productos.length },
+      ...CATEGORIAS_PRODUCTO.map((categoria) => ({
+        id: categoria,
+        etiqueta: categoria,
+        cantidad: productos.filter((producto) => producto.categoria === categoria).length,
+      })),
+    ];
+    const sinCategoria = productos.filter((producto) => !producto.categoria).length;
+    if (sinCategoria > 0) {
+      opciones.push({ id: 'sin_categoria', etiqueta: 'Sin categoría', cantidad: sinCategoria });
+    }
+    return opciones;
+  }, [productos]);
 
   return (
     <div className="pb-16">
@@ -77,7 +104,7 @@ export function CatalogPage() {
               Más estilo.
             </h1>
             <p className="mt-5 max-w-md text-sm leading-relaxed text-neutral-300 sm:text-base">
-              Prendas con identidad para acompañarte todos los días. Encontrá tu próxima favorita.
+              Marroquinería con identidad para acompañarte todos los días. Encontrá tu próxima favorita.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-4">
               <a
@@ -107,23 +134,23 @@ export function CatalogPage() {
       </section>
 
       <section id="productos" className="max-w-7xl mx-auto px-5 sm:px-8 pt-12 sm:pt-16">
-        <div className="mb-7 flex flex-col gap-5 sm:mb-9 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-6 flex flex-col gap-5 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">
-              Hecho para usar
+              Marroquinería
             </p>
             <div className="mt-2 flex items-baseline gap-3">
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-950">
                 La colección
               </h2>
               {!cargando && !error && (
-                <span className="text-sm text-neutral-500">{filtrados.length} prendas</span>
+                <span className="text-sm text-neutral-500">{filtrados.length} productos</span>
               )}
             </div>
           </div>
 
-          <label className="relative block w-full sm:w-80">
-            <span className="sr-only">Buscar prendas</span>
+          <label className="relative block w-full sm:max-w-sm sm:flex-1">
+            <span className="sr-only">Buscar productos</span>
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
@@ -137,10 +164,39 @@ export function CatalogPage() {
               type="search"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar una prenda"
-              className="h-12 w-full rounded-full border border-neutral-300 bg-white pl-11 pr-4 text-sm text-neutral-900 placeholder:text-neutral-500 transition focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+              placeholder="Buscar productos"
+              className="h-12 w-full rounded-2xl border border-neutral-300 bg-white pl-11 pr-4 text-sm text-neutral-900 shadow-sm placeholder:text-neutral-500 transition focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             />
           </label>
+        </div>
+
+        <div className="mb-8 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500">
+            Explorá por categoría
+          </p>
+          <div role="group" aria-label="Filtrar productos por categoría" className="flex flex-wrap gap-2">
+            {opcionesCategoria.map((opcion) => {
+              const seleccionada = categoriaSeleccionada === opcion.id;
+              return (
+                <button
+                  key={opcion.id}
+                  type="button"
+                  aria-pressed={seleccionada}
+                  onClick={() => setCategoriaSeleccionada(opcion.id)}
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 ${
+                    seleccionada
+                      ? 'border-neutral-950 bg-neutral-950 text-white shadow-sm'
+                      : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-neutral-400 hover:bg-white'
+                  }`}
+                >
+                  <span>{opcion.etiqueta}</span>
+                  <span className={`text-xs ${seleccionada ? 'text-neutral-300' : 'text-neutral-400'}`}>
+                    {opcion.cantidad}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
       {cargando ? (
@@ -163,8 +219,8 @@ export function CatalogPage() {
       ) : filtrados.length === 0 ? (
         <div className="p-10 border border-neutral-200 bg-white text-center text-neutral-600 text-sm">
           {productos.length === 0
-            ? 'Todavía no hay prendas publicadas en la tienda.'
-            : 'No encontramos prendas que coincidan con tu búsqueda.'}
+            ? 'Todavía no hay productos publicados en la tienda.'
+            : 'No encontramos productos que coincidan con tu búsqueda.'}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-5 gap-y-10 sm:gap-x-6 sm:gap-y-12">

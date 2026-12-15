@@ -1,10 +1,10 @@
 # Coraggioso
 
-Tienda en línea para descubrir prendas, gestionar un carrito y realizar pedidos. Incluye un panel privado para administrar el catálogo, el inventario y los pedidos.
+Tienda en línea de marroquinería para descubrir productos, gestionar un carrito y realizar pedidos. Incluye un panel privado para administrar el catálogo, el inventario y los pedidos.
 
 ## Funcionalidades
 
-- Catálogo con búsqueda, fotos, precios y variantes por talle y color.
+- Catálogo de marroquinería con búsqueda y filtro por categoría, fotos, precios y variantes.
 - Carrito y flujo de compra con transferencia directa a Bancor o pago en efectivo.
 - Registro con confirmación por código de correo e inicio de sesión con email y contraseña.
 - Panel de administración para publicar productos, actualizar stock y gestionar pedidos.
@@ -56,6 +56,8 @@ npm run build
 ## Configuración de Supabase
 
 - La base de datos debe contar con las tablas utilizadas por la aplicación: `perfiles`, `productos`, `variantes`, `pedidos` y `pedido_items`, junto con sus políticas de acceso.
+- Para agregar categorías de productos, aplicá la migración `20261215151500_add_product_categories.sql`. Los productos existentes quedan inicialmente sin categoría; asignales una desde Administración. Las categorías disponibles son Carteras, Midoris y Accesorios (llaveros, portaencendedores y similares).
+- Para usar Supabase CLI sin instalarlo globalmente, iniciá sesión con `npx supabase@latest login` y aplicá las migraciones con `npx supabase@latest db push --project-ref gpyasbsfsflpqjfxbvhm`.
 - Creá el bucket de Storage `prendas` y configurá sus políticas para permitir la lectura de imágenes y restringir las cargas a administradores.
 - El editor de perfil requiere la columna `avatar_url` en `public.perfiles` y un bucket público `avatars`. Para que las cuentas no puedan cambiar su propio rol, ejecutá este ajuste de permisos (la política RLS de actualización propia debe seguir activa):
 
@@ -98,8 +100,8 @@ El stock se reserva de forma atómica al crear el pedido, no al agregar la prend
 Aplicá la migración y desplegá la función que registra el aviso:
 
 ```bash
-supabase db push --project-ref gpyasbsfsflpqjfxbvhm
-supabase functions deploy report-bank-transfer --project-ref gpyasbsfsflpqjfxbvhm
+npx supabase@latest db push --project-ref gpyasbsfsflpqjfxbvhm
+npx supabase@latest functions deploy report-bank-transfer --project-ref gpyasbsfsflpqjfxbvhm
 ```
 
 Las funciones de Mercado Pago que pudieran seguir desplegadas en Supabase quedan fuera del checkout: la aplicación ya no las invoca.

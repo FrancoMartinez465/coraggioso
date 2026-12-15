@@ -152,7 +152,7 @@ export function OrdersHistoryPage({ perfil }: { perfil: Perfil }) {
                     <div className="min-w-0">
                       <p className="truncate font-medium text-neutral-900">{it.nombre_producto}</p>
                       <p className="mt-0.5 text-xs text-neutral-500">
-                        {it.talle} · {it.color} · Cantidad {it.cantidad}
+                        Variante {it.talle} · {it.color} · Cantidad {it.cantidad}
                       </p>
                     </div>
                     <span className="shrink-0 font-semibold text-neutral-800">
