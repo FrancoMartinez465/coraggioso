@@ -1,12 +1,19 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { supabase, type Perfil } from './lib/supabase';
+import { guardarPedidoReciente } from './lib/pedidoReciente';
 import { CartProvider } from './context/CartContext';
-import { Navbar, type RutaApp } from './components/Navbar';
+import { navegar, useRuta, type RutaApp } from './hooks/useRuta';
+import { Navbar } from './components/Navbar';
+import { Footer } from './components/Footer';
 import { CartDrawer } from './components/CartDrawer';
 import { CatalogPage } from './pages/CatalogPage';
-import { CheckoutPage } from './pages/CheckoutPage';
-import { OrdersHistoryPage } from './pages/OrdersHistoryPage';
 
+const CheckoutPage = lazy(() =>
+  import('./pages/CheckoutPage').then(({ CheckoutPage: page }) => ({ default: page }))
+);
+const OrdersHistoryPage = lazy(() =>
+  import('./pages/OrdersHistoryPage').then(({ OrdersHistoryPage: page }) => ({ default: page }))
+);
 const LoginPage = lazy(() =>
   import('./pages/LoginPage').then(({ LoginPage: page }) => ({ default: page }))
 );
@@ -17,16 +24,57 @@ const ProfilePage = lazy(() =>
   import('./pages/ProfilePage').then(({ ProfilePage: page }) => ({ default: page }))
 );
 
+const titulos: Record<RutaApp, string> = {
+  catalogo: 'Coraggioso — Marroquinería',
+  checkout: 'Completar compra — Coraggioso',
+  pedidos: 'Mis pedidos — Coraggioso',
+  perfil: 'Mi perfil — Coraggioso',
+  login: 'Ingresar — Coraggioso',
+  admin: 'Administración — Coraggioso',
+};
+
+const irAlCatalogo = () => navegar('catalogo');
+
+function Cargando() {
+  return (
+    <p role="status" className="px-5 py-24 text-center text-neutral-600">
+      Cargando...
+    </p>
+  );
+}
+
+function Aviso({ titulo, texto, children }: { titulo: string; texto: string; children: ReactNode }) {
+  return (
+    <section className="mx-auto max-w-md space-y-4 px-5 py-24 text-center">
+      <h1 className="titulo text-2xl">{titulo}</h1>
+      <p className="text-neutral-600">{texto}</p>
+      {children}
+    </section>
+  );
+}
+
 export default function App() {
-  const [ruta, setRuta] = useState<RutaApp>('catalogo');
+  const { ruta, productoId } = useRuta();
   const [perfil, setPerfil] = useState<Perfil | null>(null);
+  const [sesionLista, setSesionLista] = useState(false);
+  const rutaAnterior = useRef(ruta);
 
   useEffect(() => {
-    let activo = true;
+    document.title = titulos[ruta];
+    if (rutaAnterior.current === ruta) return;
+    rutaAnterior.current = ruta;
+    window.scrollTo(0, 0);
+  }, [ruta]);
+
+  useEffect(() => {
+    // Solo vale la última consulta: evita que una respuesta lenta pise a una más nueva.
+    let consulta = 0;
 
     const cargarPerfil = async (usuarioId: string | null) => {
+      const actual = ++consulta;
       if (!usuarioId) {
-        if (activo) setPerfil(null);
+        setPerfil(null);
+        setSesionLista(true);
         return;
       }
 
@@ -36,93 +84,70 @@ export default function App() {
         .eq('id', usuarioId)
         .single();
 
-      if (activo) setPerfil((data as Perfil) ?? null);
+      if (actual !== consulta) return;
+      // Si falla la conexión al renovar la sesión, se conserva el perfil que ya estaba cargado.
+      setPerfil((previo) => (data as Perfil | null) ?? (previo?.id === usuarioId ? previo : null));
+      setSesionLista(true);
     };
 
-    const cargarPerfilActual = async () => {
-      const { data: auth } = await supabase.auth.getUser();
-      if (activo) await cargarPerfil(auth.user?.id ?? null);
-    };
-
-    const inicializacion = window.setTimeout(() => {
-      void cargarPerfilActual();
-    }, 0);
-
+    // Al suscribirse, Supabase avisa enseguida cuál es la sesión inicial.
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      window.setTimeout(() => {
-        void cargarPerfil(session?.user.id ?? null);
-      }, 0);
+      window.setTimeout(() => void cargarPerfil(session?.user.id ?? null), 0);
     });
 
     return () => {
-      activo = false;
-      window.clearTimeout(inicializacion);
+      consulta = -1;
       sub.subscription.unsubscribe();
     };
   }, []);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
+    guardarPedidoReciente(null);
     setPerfil(null);
-    setRuta('catalogo');
+    irAlCatalogo();
+  };
+
+  const contenido = () => {
+    if (ruta === 'catalogo') return <CatalogPage productoId={productoId} />;
+    if (ruta === 'login') return <LoginPage onAuthSuccess={irAlCatalogo} />;
+    if (!sesionLista) return <Cargando />;
+    if (ruta === 'checkout') return <CheckoutPage perfil={perfil} onBack={irAlCatalogo} />;
+
+    if (!perfil) {
+      return (
+        <Aviso titulo="Ingresá a tu cuenta" texto="Necesitás iniciar sesión para ver esta página.">
+          <button type="button" onClick={() => navegar('login')} className="btn btn-primario">
+            Ingresar
+          </button>
+        </Aviso>
+      );
+    }
+    if (ruta === 'pedidos') return <OrdersHistoryPage perfil={perfil} />;
+    if (ruta === 'perfil') {
+      return (
+        <ProfilePage perfil={perfil} onProfileUpdated={setPerfil} onPasswordReset={irAlCatalogo} />
+      );
+    }
+    if (perfil.rol === 'admin') return <AdminPage />;
+    return (
+      <Aviso titulo="No tenés acceso" texto="Esta sección es solo para la administración de la tienda.">
+        <button type="button" onClick={irAlCatalogo} className="btn btn-primario">
+          Ir a la tienda
+        </button>
+      </Aviso>
+    );
   };
 
   return (
     <CartProvider>
-      <div className="min-h-screen bg-neutral-50 text-neutral-900 overflow-x-hidden">
-        <>
-          <Navbar rutaActual={ruta} onNavigate={setRuta} perfil={perfil} onLogout={handleLogout} />
-          <CartDrawer onCheckout={() => setRuta('checkout')} />
-
-          <main>
-            {ruta === 'catalogo' && <CatalogPage />}
-            {ruta === 'checkout' && (
-              <CheckoutPage
-                perfil={perfil}
-                onSuccess={() => setRuta('catalogo')}
-                onBack={() => setRuta('catalogo')}
-              />
-            )}
-            {ruta === 'login' && (
-              <Suspense
-                fallback={
-                  <div role="status" className="px-5 py-12 text-center text-sm text-neutral-500">
-                    Cargando acceso...
-                  </div>
-                }
-              >
-                <LoginPage onAuthSuccess={() => setRuta('catalogo')} />
-              </Suspense>
-            )}
-            {ruta === 'pedidos' && perfil && <OrdersHistoryPage perfil={perfil} />}
-            {ruta === 'perfil' && perfil && (
-              <Suspense
-                fallback={
-                  <div role="status" className="px-5 py-12 text-center text-sm text-neutral-500">
-                    Cargando perfil...
-                  </div>
-                }
-              >
-                <ProfilePage
-                  perfil={perfil}
-                  onProfileUpdated={setPerfil}
-                  onPasswordReset={() => setRuta('catalogo')}
-                />
-              </Suspense>
-            )}
-            {ruta === 'admin' && perfil?.rol === 'admin' && (
-              <Suspense
-                fallback={
-                  <div role="status" className="px-5 py-12 text-center text-sm text-neutral-500">
-                    Cargando administración...
-                  </div>
-                }
-              >
-                <AdminPage />
-              </Suspense>
-            )}
-          </main>
-        </>
+      <div className="flex min-h-dvh flex-col">
+        <Navbar rutaActual={ruta} onNavigate={navegar} perfil={perfil} onLogout={handleLogout} />
+        <CartDrawer onCheckout={() => navegar('checkout')} onVerCatalogo={irAlCatalogo} />
+        <main className={`flex-1 ${ruta === 'catalogo' ? '' : 'bg-neutral-50'}`}>
+          <Suspense fallback={<Cargando />}>{contenido()}</Suspense>
+        </main>
+        <Footer />
       </div>
     </CartProvider>
   );

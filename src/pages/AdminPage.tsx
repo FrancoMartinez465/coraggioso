@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { CATEGORIAS_PRODUCTO, supabase, type CategoriaProducto, type EstadoPedido, type Producto } from '../lib/supabase';
+import { CATEGORIAS_PRODUCTO, supabase, type CategoriaProducto, type EstadoPedido, type Producto, type Variante } from '../lib/supabase';
 import { formatPrice } from '../lib/formatPrice';
+import {
+  describirVariante,
+  estadoPedidoVisual,
+  etiquetaPedido,
+  formatFecha,
+  referenciaPedido,
+} from '../lib/pedidos';
 import { subscribeToVariantStockChanges } from '../lib/stockRealtime';
+import { AdminProducto } from '../components/AdminProducto';
 
 interface PedidoAdmin {
   id: string;
@@ -24,14 +32,6 @@ interface PedidoAdmin {
   }[];
 }
 
-const estadoPedidoVisual: Record<EstadoPedido, { etiqueta: string; estilo: string }> = {
-  pendiente: { etiqueta: 'Pendiente', estilo: 'bg-amber-100 text-amber-900' },
-  pagado: { etiqueta: 'Pagado', estilo: 'bg-sky-100 text-sky-900' },
-  preparando: { etiqueta: 'Preparando', estilo: 'bg-violet-100 text-violet-900' },
-  entregado: { etiqueta: 'Entregado', estilo: 'bg-emerald-100 text-emerald-900' },
-  cancelado: { etiqueta: 'Cancelado', estilo: 'bg-neutral-200 text-neutral-700' },
-};
-
 export function AdminPage() {
   const [tab, setTab] = useState<'pedidos' | 'productos'>('pedidos');
   const [filtroEstado, setFiltroEstado] = useState<'todos' | EstadoPedido>('todos');
@@ -52,6 +52,7 @@ export function AdminPage() {
   const [guardando, setGuardando] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [cargando, setCargando] = useState(true);
   const filtrosPedido: { id: 'todos' | EstadoPedido; etiqueta: string }[] = [
     { id: 'todos', etiqueta: 'Todos' },
     { id: 'pendiente', etiqueta: 'Pendientes' },
@@ -91,7 +92,7 @@ export function AdminPage() {
   };
 
   const cargarTodo = async (estaActivo: () => boolean = () => true) => {
-    const [{ data: peds }, { data: prods }] = await Promise.all([
+    const [{ data: peds, error: errPedidos }, { data: prods, error: errProductos }] = await Promise.all([
       supabase
         .from('pedidos')
         .select('id, cliente_nombre, cliente_telefono, metodo_pago, tipo_entrega, direccion_envio, notas, total, estado, created_at, transferencia_informada_at, pedido_items(id, nombre_producto, talle, color, cantidad)')
@@ -102,8 +103,13 @@ export function AdminPage() {
         .order('created_at', { ascending: false }),
     ]);
     if (!estaActivo()) return;
-    setPedidos((peds as PedidoAdmin[]) ?? []);
-    setProductos((prods as Producto[]) ?? []);
+    // Si una consulta falla se conserva lo que ya estaba en pantalla, en vez de mostrar listas vacías.
+    if (!errPedidos) setPedidos((peds as PedidoAdmin[]) ?? []);
+    if (!errProductos) setProductos((prods as Producto[]) ?? []);
+    if (errPedidos || errProductos) {
+      setError('No pudimos cargar toda la información. Revisá tu conexión y tocá Actualizar.');
+    }
+    setCargando(false);
   };
 
   useEffect(() => {
@@ -335,6 +341,10 @@ export function AdminPage() {
   };
 
   const cambiarEstadoPedido = async (id: string, estado: EstadoPedido) => {
+    if (
+      estado === 'cancelado' &&
+      !window.confirm('¿Cancelar este pedido? Las unidades reservadas vuelven al stock.')
+    ) return;
     setError(null);
     const { error: errorActualizacion } = await supabase.from('pedidos').update({ estado }).eq('id', id);
     if (errorActualizacion) {
@@ -350,188 +360,183 @@ export function AdminPage() {
     void cargarTodo();
   };
 
-  const actualizarStock = async (varianteId: string, nuevoStock: number) => {
-    if (nuevoStock < 0) return;
-    const { error: errorActualizacion } = await supabase
+  const actualizarStock = async (variante: Variante, nuevoStock: number) => {
+    if (nuevoStock < 0 || !Number.isInteger(nuevoStock) || nuevoStock === variante.stock) return;
+    setError(null);
+    // Solo se guarda si nadie compró mientras tanto: si no, se pisaría el stock ya descontado.
+    const { data, error: errorActualizacion } = await supabase
       .from('variantes')
       .update({ stock: nuevoStock })
-      .eq('id', varianteId);
+      .eq('id', variante.id)
+      .eq('stock', variante.stock)
+      .select('id');
     if (errorActualizacion) {
       setError(`No se pudo actualizar el stock: ${errorActualizacion.message}`);
       return;
     }
-
-    setError(null);
+    if (data.length === 0) {
+      setError('El stock cambió mientras lo editabas. Ya lo actualizamos: revisalo y volvé a intentar.');
+    }
     void cargarTodo();
   };
 
+  const cambiarPublicacion = async (producto: Producto) => {
+    setError(null);
+    const { data, error: errorActualizacion } = await supabase
+      .from('productos')
+      .update({ activo: !producto.activo })
+      .eq('id', producto.id)
+      .select('id');
+    if (errorActualizacion || data.length === 0) {
+      setError(`No se pudo cambiar la publicación: ${errorActualizacion?.message ?? 'Supabase no confirmó el cambio.'}`);
+      return;
+    }
+    void cargarTodo();
+  };
+
+  const agregarVariante = async (
+    productoId: string,
+    nueva: { talle: string; color: string; stock: number }
+  ): Promise<boolean> => {
+    setError(null);
+    const { error: errorVariante } = await supabase
+      .from('variantes')
+      .insert({ producto_id: productoId, ...nueva });
+    if (errorVariante) {
+      setError(`No se pudo agregar la variante: ${errorVariante.message}`);
+      return false;
+    }
+    void cargarTodo();
+    return true;
+  };
+
   return (
-    <section className="max-w-6xl mx-auto px-3 sm:px-6 py-6 sm:py-10 space-y-6">
+    <section className="mx-auto max-w-6xl space-y-5 px-4 pb-16 pt-8 sm:px-8 sm:pt-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-neutral-900">Panel de administración</h1>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setTab('pedidos')}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer ${
-              tab === 'pedidos' ? 'bg-neutral-900 text-white' : 'bg-white border border-neutral-300 text-neutral-700'
-            }`}
-          >
-            Pedidos ({pedidos.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('productos')}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer ${
-              tab === 'productos' ? 'bg-neutral-900 text-white' : 'bg-white border border-neutral-300 text-neutral-700'
-            }`}
-          >
-            Productos y stock ({productos.length})
-          </button>
-        </div>
+        <h1 className="titulo text-3xl sm:text-4xl">Administración</h1>
+        <button
+          type="button"
+          onClick={() => {
+            setError(null);
+            void cargarTodo();
+          }}
+          className="btn btn-secundario btn-chico"
+        >
+          Actualizar
+        </button>
       </div>
 
-      {error && (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {error}
-        </p>
-      )}
-
-      {tab === 'pedidos' ? (
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
-            <div className="mb-3">
-              <h2 className="font-semibold text-neutral-900">Historial de pedidos</h2>
-              <p className="mt-1 text-xs text-neutral-500">
-                Filtrá por estado y revisá los datos antes de actualizar cada pedido.
-              </p>
-            </div>
-            <div
-              role="group"
-              aria-label="Filtrar pedidos por estado"
-              className="flex gap-2 overflow-x-auto pb-1"
+      <div role="group" aria-label="Secciones" className="flex gap-6 border-b border-neutral-300">
+        {([['pedidos', 'Pedidos', pedidos.length], ['productos', 'Productos', productos.length]] as const).map(
+          ([id, etiqueta, cantidad]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={tab === id}
+              onClick={() => setTab(id)}
+              className="-mb-px min-h-12 border-b-2 border-transparent text-neutral-600 hover:text-neutral-950 aria-pressed:border-neutral-950 aria-pressed:font-semibold aria-pressed:text-neutral-950"
             >
-              {filtrosPedido.map((filtro) => {
-                const cantidad = filtro.id === 'todos'
-                  ? pedidos.length
-                  : pedidos.filter((pedido) => pedido.estado === filtro.id).length;
-                const seleccionado = filtroEstado === filtro.id;
-                return (
-                  <button
-                    key={filtro.id}
-                    type="button"
-                    aria-pressed={seleccionado}
-                    onClick={() => setFiltroEstado(filtro.id)}
-                    className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
-                      seleccionado
-                        ? 'border-neutral-900 bg-neutral-900 text-white'
-                        : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:border-neutral-400'
-                    }`}
-                  >
-                    {filtro.etiqueta} <span className={seleccionado ? 'text-neutral-300' : 'text-neutral-400'}>{cantidad}</span>
-                  </button>
-                );
-              })}
-            </div>
+              {etiqueta} <span className="text-sm font-normal tabular-nums">({cantidad})</span>
+            </button>
+          )
+        )}
+      </div>
+
+      {error && <p role="alert" className="aviso aviso-error">{error}</p>}
+
+      {cargando ? (
+        <p role="status" className="py-16 text-center text-neutral-600">Cargando...</p>
+      ) : tab === 'pedidos' ? (
+        <div className="space-y-4">
+          <div role="group" aria-label="Filtrar pedidos por estado" className="sin-barra -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0">
+            {filtrosPedido.map((filtro) => (
+              <button
+                key={filtro.id}
+                type="button"
+                aria-pressed={filtroEstado === filtro.id}
+                onClick={() => setFiltroEstado(filtro.id)}
+                className="chip"
+              >
+                {filtro.etiqueta}
+                <span className="text-xs tabular-nums opacity-65">
+                  {filtro.id === 'todos'
+                    ? pedidos.length
+                    : pedidos.filter((pedido) => pedido.estado === filtro.id).length}
+                </span>
+              </button>
+            ))}
           </div>
 
           {pedidos.length === 0 ? (
-            <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-10 text-center">
+            <div className="panel px-6 py-12 text-center">
               <p className="font-semibold text-neutral-900">No hay pedidos todavía</p>
-              <p className="mt-1 text-sm text-neutral-500">Los pedidos nuevos van a aparecer acá.</p>
+              <p className="mt-1 text-sm text-neutral-600">Los pedidos nuevos van a aparecer acá.</p>
             </div>
           ) : pedidosFiltrados.length === 0 ? (
-            <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-10 text-center text-sm text-neutral-500">
+            <div className="panel px-6 py-12 text-center text-sm text-neutral-600">
               No hay pedidos con estado “{filtrosPedido.find((filtro) => filtro.id === filtroEstado)?.etiqueta}”.
             </div>
           ) : (
             pedidosFiltrados.map((p) => {
               const estado = estadoPedidoVisual[p.estado];
               return (
-                <article key={p.id} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
-                  <div className="space-y-4 p-4 sm:p-5">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-sm font-bold uppercase text-neutral-700">
-                          {p.cliente_nombre.trim().charAt(0) || '?'}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-semibold text-neutral-950">{p.cliente_nombre}</p>
-                          <p className="mt-0.5 text-sm text-neutral-600">{p.cliente_telefono}</p>
-                          <p className="mt-1 text-xs text-neutral-500">
-                            <span className="font-mono">#{p.id.slice(0, 8)}</span>
-                            <span aria-hidden="true"> · </span>
-                            {new Date(p.created_at).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' })}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                        <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${estado.estilo}`}>
-                          {estado.etiqueta}
-                        </span>
-                        <div className="min-w-24 text-right">
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Total</p>
-                          <p className="text-lg font-bold text-neutral-950">{formatPrice(Number(p.total))}</p>
-                        </div>
-                        <label className="sr-only" htmlFor={`estado-${p.id}`}>Cambiar estado del pedido</label>
-                        <select
-                          id={`estado-${p.id}`}
-                          value={p.estado}
-                          onChange={(e) => cambiarEstadoPedido(p.id, e.target.value as EstadoPedido)}
-                          className="h-10 rounded-xl border border-neutral-300 bg-white px-3 text-xs font-semibold text-neutral-800"
-                        >
-                          <option value="pendiente">Pendiente</option>
-                          <option value="pagado">Pagado</option>
-                          <option value="preparando">Preparando</option>
-                          <option value="entregado">Entregado</option>
-                          <option value="cancelado">Cancelado</option>
-                        </select>
-                        {categoria === 'Accesorios' && (
-                          <p className="mt-1.5 text-xs text-neutral-500">
-                            Para llaveros, portaencendedores y accesorios similares.
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      <span className="rounded-lg bg-neutral-100 px-2.5 py-1.5 text-xs text-neutral-700">
-                        Pago: <strong className="capitalize">{p.metodo_pago}</strong>
-                      </span>
-                      <span className="rounded-lg bg-neutral-100 px-2.5 py-1.5 text-xs text-neutral-700">
-                        Entrega: <strong className="capitalize">{p.tipo_entrega}</strong>
-                      </span>
-                    </div>
-
-                    {p.direccion_envio && (
-                      <p className="text-xs text-neutral-600">
-                        <span className="font-semibold text-neutral-800">Dirección:</span> {p.direccion_envio}
+                <article key={p.id} className="panel p-4 sm:p-6">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="font-semibold">{p.cliente_nombre}</h2>
+                      <a href={`tel:${p.cliente_telefono.replace(/[^\d+]/g, '')}`} className="inline-flex min-h-8 items-center text-sm underline underline-offset-4">
+                        {p.cliente_telefono}
+                      </a>
+                      <p className="text-sm text-neutral-600">
+                        {referenciaPedido(p.id)} · {formatFecha(p.created_at)}
                       </p>
-                    )}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <span className={`inline-block rounded-full px-3 py-1.5 text-xs font-semibold ${estado.estilo}`}>
+                        {estado.etiqueta}
+                      </span>
+                      <p className="mt-2 text-lg font-semibold tabular-nums">{formatPrice(Number(p.total))}</p>
+                    </div>
+                  </div>
 
-                    {p.metodo_pago === 'transferencia' && p.estado === 'pendiente' && (
-                      <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
-                        {p.transferencia_informada_at
-                          ? `Transferencia informada el ${new Date(p.transferencia_informada_at).toLocaleString('es-AR')}. Verificá el monto, la fecha y la referencia en Bancor antes de marcar como pagado.`
-                          : 'Esperando que el cliente informe la transferencia. Verificá en Bancor que el dinero esté acreditado antes de marcar como pagado.'}
-                      </p>
-                    )}
+                  {p.metodo_pago === 'transferencia' && p.estado === 'pendiente' && (
+                    <p className="aviso aviso-atencion mt-4">
+                      {p.transferencia_informada_at
+                        ? `Transferencia informada el ${formatFecha(p.transferencia_informada_at)}. Verificá el monto, la fecha y la referencia en Bancor antes de marcar como pagado.`
+                        : 'El cliente todavía no avisó que transfirió. Verificá en Bancor que el dinero esté acreditado antes de marcar como pagado.'}
+                    </p>
+                  )}
 
-                    <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-100 bg-neutral-50 px-3">
-                      {p.pedido_items.map((it) => (
-                        <li key={it.id} className="flex items-center justify-between gap-3 py-3 text-sm text-neutral-800">
-                          <div className="min-w-0">
-                            <p className="truncate font-medium">{it.nombre_producto}</p>
-                            <p className="mt-0.5 text-xs text-neutral-500">Variante {it.talle} · {it.color}</p>
-                          </div>
-                          <span className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-neutral-700">
-                            ×{it.cantidad}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                    {p.notas && <p className="text-xs text-neutral-500">Nota: {p.notas}</p>}
+                  <ul className="mt-4 divide-y divide-neutral-200 border-y border-neutral-200">
+                    {p.pedido_items.map((it) => (
+                      <li key={it.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                        <p>
+                          <span className="font-medium">{it.nombre_producto}</span>{' '}
+                          <span className="text-neutral-600">{describirVariante(it)}</span>
+                        </p>
+                        <span className="shrink-0 font-semibold tabular-nums">×{it.cantidad}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="text-sm leading-relaxed text-neutral-700">
+                      <p>{etiquetaPedido(p.metodo_pago)}</p>
+                      <p>{etiquetaPedido(p.tipo_entrega)}{p.direccion_envio ? `: ${p.direccion_envio}` : ''}</p>
+                      {p.notas && <p>Nota: {p.notas}</p>}
+                    </div>
+                    <label className="shrink-0">
+                      <span className="etiqueta">Cambiar estado</span>
+                      <select
+                        value={p.estado}
+                        onChange={(e) => void cambiarEstadoPedido(p.id, e.target.value as EstadoPedido)}
+                        className="campo sm:w-48"
+                      >
+                        {(Object.keys(estadoPedidoVisual) as EstadoPedido[]).map((id) => (
+                          <option key={id} value={id}>{estadoPedidoVisual[id].etiqueta}</option>
+                        ))}
+                      </select>
+                    </label>
                   </div>
                 </article>
               );
@@ -539,15 +544,15 @@ export function AdminPage() {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[22rem_1fr]">
           <form
             ref={formRef}
             onSubmit={(e) => (editingProductId ? editarProducto(e) : crearProducto(e))}
-            className="lg:col-span-5 h-fit space-y-4 rounded-2xl border border-neutral-200 bg-white p-5"
+            className="panel scroll-mt-24 space-y-4 p-4 sm:p-6"
           >
-            <h2 className="font-bold text-neutral-900">{editingProductId ? 'Editar producto' : 'Nuevo producto'}</h2>
+            <h2 className="text-lg font-semibold">{editingProductId ? 'Editar producto' : 'Nuevo producto'}</h2>
             <div>
-              <label htmlFor="producto-nombre" className="mb-1.5 block text-sm font-medium text-neutral-800">
+              <label htmlFor="producto-nombre" className="etiqueta">
                 Nombre <span className="text-red-700">*</span>
               </label>
               <input
@@ -557,11 +562,11 @@ export function AdminPage() {
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
                 placeholder="Ej.: Cartera"
-                className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
+                className="campo"
               />
             </div>
             <div>
-              <label htmlFor="producto-categoria" className="mb-1.5 block text-sm font-medium text-neutral-800">
+              <label htmlFor="producto-categoria" className="etiqueta">
                 Categoría <span className="text-red-700">*</span>
               </label>
               <select
@@ -569,16 +574,21 @@ export function AdminPage() {
                 required
                 value={categoria}
                 onChange={(e) => setCategoria(e.target.value as CategoriaProducto | '')}
-                className="h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 text-sm"
+                className="campo"
               >
                 <option value="" disabled>Elegí una categoría</option>
                 {CATEGORIAS_PRODUCTO.map((opcion) => (
                   <option key={opcion} value={opcion}>{opcion}</option>
                 ))}
               </select>
+              {categoria === 'Accesorios' && (
+                <p className="mt-1.5 text-xs text-neutral-600">
+                  Para llaveros, portaencendedores y accesorios similares.
+                </p>
+              )}
             </div>
             <div>
-              <label htmlFor="producto-foto" className="mb-1.5 block text-sm font-medium text-neutral-800">
+              <label htmlFor="producto-foto" className="etiqueta">
                 {editingProductId ? 'Foto nueva (opcional)' : <>Foto <span className="text-red-700">*</span></>}
               </label>
               <input
@@ -588,12 +598,12 @@ export function AdminPage() {
                 accept="image/*"
                 required={!editingProductId}
                 onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
-                className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-600 file:mr-3 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5 file:text-sm file:font-medium"
+                className="campo text-sm file:mr-3 file:rounded-full file:border-0 file:bg-neutral-200 file:px-3 file:py-1.5 file:font-medium"
               />
             </div>
             <div>
-              <label htmlFor="producto-precio" className="mb-1.5 block text-sm font-medium text-neutral-800">
-                Precio <span className="text-red-700">*</span> <span className="font-normal text-neutral-500">(pesos argentinos, ARS)</span>
+              <label htmlFor="producto-precio" className="etiqueta">
+                Precio <span className="text-red-700">*</span> <span className="font-normal text-neutral-600">(pesos argentinos, ARS)</span>
               </label>
               <input
                 id="producto-precio"
@@ -604,15 +614,15 @@ export function AdminPage() {
                 value={precio}
                 onChange={(e) => setPrecio(e.target.value)}
                 placeholder="0"
-                className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
+                className="campo"
               />
-              <p className="mt-1.5 text-xs text-neutral-500">
-                Ingresá el importe en pesos, sin separadores; por ejemplo, 45000 se mostrará como ARS 45.000.
+              <p className="mt-1.5 text-xs text-neutral-600">
+                Ingresá el importe en pesos, sin separadores; por ejemplo, 45000 se mostrará como $ 45.000.
               </p>
             </div>
             <div>
-              <label htmlFor="producto-descripcion" className="mb-1.5 block text-sm font-medium text-neutral-800">
-                Descripción <span className="font-normal text-neutral-500">(opcional)</span>
+              <label htmlFor="producto-descripcion" className="etiqueta">
+                Descripción <span className="font-normal text-neutral-600">(opcional)</span>
               </label>
               <textarea
                 id="producto-descripcion"
@@ -620,14 +630,14 @@ export function AdminPage() {
                 value={descripcion}
                 onChange={(e) => setDescripcion(e.target.value)}
                 placeholder="Detalles del producto"
-                className="w-full rounded-xl border border-neutral-300 p-3 text-sm"
+                className="campo"
               />
             </div>
             {!editingProductId && (
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="producto-color" className="mb-1.5 block text-sm font-medium text-neutral-800">
+                    <label htmlFor="producto-color" className="etiqueta">
                       Color <span className="text-red-700">*</span>
                     </label>
                     <input
@@ -637,11 +647,11 @@ export function AdminPage() {
                       value={color}
                       onChange={(e) => setColor(e.target.value)}
                       placeholder="Ej.: Negro"
-                      className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
+                      className="campo"
                     />
                   </div>
                   <div>
-                    <label htmlFor="producto-stock" className="mb-1.5 block text-sm font-medium text-neutral-800">
+                    <label htmlFor="producto-stock" className="etiqueta">
                       Stock <span className="text-red-700">*</span>
                     </label>
                     <input
@@ -653,13 +663,13 @@ export function AdminPage() {
                       value={stock}
                       onChange={(e) => setStock(e.target.value)}
                       placeholder="0"
-                      className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
+                      className="campo"
                     />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="producto-talle" className="mb-1.5 block text-sm font-medium text-neutral-800">
-                    Variante <span className="font-normal text-neutral-500">(opcional)</span>
+                  <label htmlFor="producto-talle" className="etiqueta">
+                    Variante <span className="font-normal text-neutral-600">(opcional)</span>
                   </label>
                   <input
                     id="producto-talle"
@@ -667,25 +677,25 @@ export function AdminPage() {
                     value={talle}
                     onChange={(e) => setTalle(e.target.value)}
                     placeholder="Dejá vacío si es variante única"
-                    className="h-11 w-full rounded-xl border border-neutral-300 px-3 text-sm"
+                    className="campo"
                   />
-                  <p className="mt-1.5 text-xs text-neutral-500">
+                  <p className="mt-1.5 text-xs text-neutral-600">
                     Si lo dejás vacío, se mostrará como “Único”.
                   </p>
                 </div>
               </>
             )}
             {editingProductId && (
-              <p className="text-xs text-neutral-500">
-                Las variantes y el stock se mantienen; podés ajustar el stock desde la lista de productos.
+              <p className="text-xs text-neutral-600">
+                Las variantes y el stock se manejan desde la lista de productos.
               </p>
             )}
-            {msg && <p role="status" className="text-sm text-emerald-700">{msg}</p>}
+            {msg && <p role="status" className="aviso aviso-exito">{msg}</p>}
             <div className="flex gap-2">
               <button
                 type="submit"
                 disabled={guardando}
-                className="flex-1 h-11 rounded-xl bg-neutral-900 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+                className="btn btn-primario flex-1"
               >
                 {guardando ? 'Guardando...' : editingProductId ? 'Guardar cambios' : 'Publicar producto'}
               </button>
@@ -698,7 +708,7 @@ export function AdminPage() {
                     setError(null);
                     setMsg(null);
                   }}
-                  className="h-11 rounded-xl border border-neutral-300 px-4 text-sm font-semibold text-neutral-700 cursor-pointer disabled:opacity-50"
+                  className="btn btn-secundario"
                 >
                   Cancelar
                 </button>
@@ -706,47 +716,21 @@ export function AdminPage() {
             </div>
           </form>
 
-          <div className="lg:col-span-7 space-y-3">
-            {productos.map((prod) => (
-              <div key={prod.id} className="bg-white p-4 rounded-2xl border border-neutral-200 flex gap-4">
-                <img src={prod.imagen_url} alt={prod.nombre} className="w-16 h-20 rounded-xl object-cover shrink-0" />
-                <div className="flex-1 min-w-0 space-y-2">
-                  <div className="flex justify-between gap-2">
-                    <h3 className="font-bold text-sm text-neutral-900 truncate">{prod.nombre}</h3>
-                    <span className="font-semibold text-sm">{formatPrice(Number(prod.precio))}</span>
-                  </div>
-                  <p className="text-xs text-neutral-500">{prod.categoria ?? 'Sin categoría'}</p>
-                  <button
-                    type="button"
-                    onClick={() => prepararEdicion(prod)}
-                    className="text-xs font-semibold text-neutral-700 underline underline-offset-2 cursor-pointer"
-                  >
-                    Editar producto
-                  </button>
-                  <div className="flex flex-wrap gap-2">
-                    {(prod.variantes ?? []).map((v) => (
-                      <div key={v.id} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-100 text-xs">
-                        <span>{v.talle} · {v.color}:</span>
-                        <button
-                          type="button"
-                          onClick={() => actualizarStock(v.id, v.stock - 1)}
-                          className="w-5 h-5 rounded bg-white border border-neutral-300 font-bold cursor-pointer"
-                        >
-                          −
-                        </button>
-                        <span className="font-semibold px-1">{v.stock}</span>
-                        <button
-                          type="button"
-                          onClick={() => actualizarStock(v.id, v.stock + 1)}
-                          className="w-5 h-5 rounded bg-white border border-neutral-300 font-bold cursor-pointer"
-                        >
-                          +
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+          <div className="space-y-3">
+            {productos.length === 0 && (
+              <p className="panel px-6 py-12 text-center text-neutral-600">
+                Todavía no hay productos. Publicá el primero desde el formulario.
+              </p>
+            )}
+            {productos.map((producto) => (
+              <AdminProducto
+                key={producto.id}
+                producto={producto}
+                onEditar={() => prepararEdicion(producto)}
+                onCambiarPublicacion={() => cambiarPublicacion(producto)}
+                onActualizarStock={actualizarStock}
+                onAgregarVariante={(nueva) => agregarVariante(producto.id, nueva)}
+              />
             ))}
           </div>
         </div>
