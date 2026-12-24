@@ -6,7 +6,7 @@ export function mensajeDeErrorAuth(mensaje: string): string {
     normalizado.includes('too many requests') ||
     normalizado.includes('429')
   ) {
-    return 'Supabase limitó temporalmente el envío de correos. Esperá un rato antes de volver a intentarlo.';
+    return 'Se enviaron demasiados correos en poco tiempo. Esperá un rato antes de volver a intentarlo.';
   }
   return mensaje;
 }

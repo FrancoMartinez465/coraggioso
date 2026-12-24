@@ -301,26 +301,19 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
   const inicial = (perfil.nombre?.trim().charAt(0) || perfil.email.charAt(0) || 'P').toUpperCase();
 
   return (
-    <section className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-5 px-4 py-7 sm:px-6 sm:py-10 lg:grid-cols-2 lg:gap-6">
+    <section className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-5 px-4 pb-16 pt-8 sm:px-8 sm:pt-12 lg:grid-cols-2 lg:gap-6">
       <header className="lg:col-span-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500">Tu cuenta</p>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">Perfil y seguridad</h1>
+        <h1 className="titulo text-3xl sm:text-4xl">Perfil y seguridad</h1>
         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-neutral-600">
           Mantené tus datos al día y cuidá el acceso a tu cuenta.
         </p>
       </header>
 
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.035)] sm:rounded-3xl sm:p-7">
+      <section className="panel p-5 sm:p-8">
         <div className="flex items-start gap-3">
-          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-700">
-            <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
-              <circle cx="12" cy="8" r="3.25" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M5 20a7 7 0 0 1 14 0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </span>
           <div>
             <h2 className="text-lg font-semibold text-neutral-950">Datos personales</h2>
-            <p className="mt-1 text-sm leading-relaxed text-neutral-500">Tu nombre y la imagen que aparece en tu cuenta.</p>
+            <p className="mt-1 text-sm leading-relaxed text-neutral-600">Tu nombre y la imagen que aparece en tu cuenta.</p>
           </div>
         </div>
         <form onSubmit={guardarPerfil} className="mt-6 space-y-5">
@@ -333,7 +326,7 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
               </span>
             )}
             <div className="min-w-0 flex-1">
-              <label htmlFor="foto-perfil" className="mb-1.5 block text-sm font-medium text-neutral-800">
+              <label htmlFor="foto-perfil" className="etiqueta">
                 Foto de perfil
               </label>
               <input
@@ -341,13 +334,13 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
                 type="file"
                 accept=".jpg,.jpeg,image/jpeg"
                 onChange={(event) => seleccionarFoto(event.target.files?.[0] ?? null)}
-                className="w-full min-w-0 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-700 file:mr-3 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5 file:text-sm file:font-medium"
+                className="campo text-sm file:mr-3 file:rounded-full file:border-0 file:bg-neutral-200 file:px-3 file:py-1.5 file:font-medium"
               />
-              <p className="mt-1.5 text-xs text-neutral-500">Formato JPG/JPEG · máximo 2 MB.</p>
+              <p className="mt-1.5 text-xs text-neutral-600">Formato JPG/JPEG · máximo 2 MB.</p>
             </div>
           </div>
           <div>
-            <label htmlFor="perfil-nombre" className="mb-1.5 block text-sm font-medium text-neutral-800">Nombre y apellido</label>
+            <label htmlFor="perfil-nombre" className="etiqueta">Nombre y apellido</label>
             <input
               id="perfil-nombre"
               type="text"
@@ -356,33 +349,27 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
               maxLength={100}
               value={nombre}
               onChange={(event) => setNombre(event.target.value)}
-              className="h-12 w-full rounded-xl border border-neutral-300 px-4 text-base text-neutral-950 focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
+              className="campo"
             />
           </div>
           <div>
-            <label htmlFor="perfil-email" className="mb-1.5 block text-sm font-medium text-neutral-800">Correo electrónico</label>
-            <input id="perfil-email" type="email" value={perfil.email} readOnly className="h-12 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 text-base text-neutral-500" />
-            <p className="mt-1.5 text-xs text-neutral-500">El correo se usa para iniciar sesión y recuperar la contraseña.</p>
+            <label htmlFor="perfil-email" className="etiqueta">Correo electrónico</label>
+            <input id="perfil-email" type="email" value={perfil.email} readOnly className="campo" />
+            <p className="mt-1.5 text-xs text-neutral-600">El correo se usa para iniciar sesión y recuperar la contraseña.</p>
           </div>
-          {perfilError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">{perfilError}</p>}
-          {perfilMensaje && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-800">{perfilMensaje}</p>}
-          <button type="submit" disabled={guardandoPerfil} className="h-11 w-full rounded-xl bg-neutral-950 px-5 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-50">
+          {perfilError && <p role="alert" className="aviso aviso-error">{perfilError}</p>}
+          {perfilMensaje && <p role="status" className="aviso aviso-exito">{perfilMensaje}</p>}
+          <button type="submit" disabled={guardandoPerfil} className="btn btn-primario w-full">
             {guardandoPerfil ? 'Guardando...' : 'Guardar perfil'}
           </button>
         </form>
       </section>
 
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-[0_8px_30px_rgba(0,0,0,0.035)] sm:rounded-3xl sm:p-7">
+      <section className="panel p-5 sm:p-8">
         <div className="flex items-start gap-3">
-          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-700">
-            <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
-              <rect x="4.75" y="10" width="14.5" height="10" rx="2" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M8 10V7.25a4 4 0 0 1 8 0V10m-4 4v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </span>
           <div>
             <h2 className="text-lg font-semibold text-neutral-950">Contraseña</h2>
-            <p className="mt-1 text-sm leading-relaxed text-neutral-500">Actualizá tu clave o recuperá el acceso por correo.</p>
+            <p className="mt-1 text-sm leading-relaxed text-neutral-600">Actualizá tu clave o recuperá el acceso por correo.</p>
           </div>
         </div>
         {modoRecuperacion ? (
@@ -407,7 +394,7 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
               <ol aria-label="Pasos para recuperar la contraseña" className="grid grid-cols-2 gap-2">
                 {[{ label: 'Confirmar código', activo: !codigoValidado }, { label: 'Nueva contraseña', activo: codigoValidado }].map((paso, index) => (
                   <li key={paso.label} className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border px-2 text-center text-xs font-medium sm:text-sm ${
-                    paso.activo ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-200 bg-neutral-50 text-neutral-500'
+                    paso.activo ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-200 bg-neutral-50 text-neutral-600'
                   }`}>
                     <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${
                       paso.activo ? 'bg-white/15' : 'bg-neutral-200 text-neutral-600'
@@ -418,7 +405,7 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
               </ol>
             )}
             <div>
-              <label htmlFor="recuperacion-email" className="mb-1.5 block text-sm font-medium text-neutral-800">Correo electrónico</label>
+              <label htmlFor="recuperacion-email" className="etiqueta">Correo electrónico</label>
               <input
                 id="recuperacion-email"
                 type="email"
@@ -427,12 +414,12 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
                 value={emailRecuperacion}
                 onChange={(event) => setEmailRecuperacion(event.target.value)}
                 readOnly={codigoEnviado}
-                className="h-12 w-full rounded-xl border border-neutral-300 px-4 text-base read-only:bg-neutral-50 read-only:text-neutral-500 focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
+                className="campo"
               />
             </div>
             {codigoEnviado && !codigoValidado && (
               <div>
-                <label htmlFor="codigo-recuperacion" className="mb-1.5 block text-sm font-medium text-neutral-800">Código de recuperación</label>
+                <label htmlFor="codigo-recuperacion" className="etiqueta">Código de recuperación</label>
                 <input
                   id="codigo-recuperacion"
                   type="text"
@@ -443,26 +430,26 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
                   value={codigoRecuperacion}
                   onChange={(event) => setCodigoRecuperacion(event.target.value.replace(/\D/g, '').slice(0, 8))}
                   placeholder="Código del correo"
-                  className="h-14 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-4 text-center font-mono text-xl tracking-[0.3em] focus:border-neutral-950 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-950"
+                  className="campo text-center font-mono text-xl tracking-[0.3em]"
                 />
               </div>
             )}
             {codigoValidado && (
               <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="nueva-password-recuperacion" className="mb-1.5 block text-sm font-medium text-neutral-800">Nueva contraseña</label>
-                    <input id="nueva-password-recuperacion" type="password" autoComplete="new-password" minLength={6} required value={passwordRecuperacion} onChange={(event) => setPasswordRecuperacion(event.target.value)} placeholder="Mínimo 6 caracteres" className="h-12 w-full rounded-xl border border-neutral-300 px-4 text-base focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950" />
+                    <label htmlFor="nueva-password-recuperacion" className="etiqueta">Nueva contraseña</label>
+                    <input id="nueva-password-recuperacion" type="password" autoComplete="new-password" minLength={6} required value={passwordRecuperacion} onChange={(event) => setPasswordRecuperacion(event.target.value)} placeholder="Mínimo 6 caracteres" className="campo" />
                   </div>
                   <div>
-                    <label htmlFor="confirmar-password-recuperacion" className="mb-1.5 block text-sm font-medium text-neutral-800">Confirmar nueva contraseña</label>
-                    <input id="confirmar-password-recuperacion" type="password" autoComplete="new-password" minLength={6} required value={confirmarRecuperacion} onChange={(event) => setConfirmarRecuperacion(event.target.value)} placeholder="Repetí la contraseña" className="h-12 w-full rounded-xl border border-neutral-300 px-4 text-base focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950" />
+                    <label htmlFor="confirmar-password-recuperacion" className="etiqueta">Confirmar nueva contraseña</label>
+                    <input id="confirmar-password-recuperacion" type="password" autoComplete="new-password" minLength={6} required value={confirmarRecuperacion} onChange={(event) => setConfirmarRecuperacion(event.target.value)} placeholder="Repetí la contraseña" className="campo" />
                   </div>
               </div>
             )}
-            {recuperacionError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">{recuperacionError}</p>}
-            {recuperacionMensaje && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-800">{recuperacionMensaje}</p>}
+            {recuperacionError && <p role="alert" className="aviso aviso-error">{recuperacionError}</p>}
+            {recuperacionMensaje && <p role="status" className="aviso aviso-exito">{recuperacionMensaje}</p>}
             <div className="flex flex-col gap-2 sm:flex-row">
-              <button type="submit" disabled={procesandoRecuperacion || (codigoEnviado && !codigoValidado && !codigoValido(codigoRecuperacion))} className="h-11 rounded-xl bg-neutral-950 px-5 text-sm font-semibold text-white hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-50">
+              <button type="submit" disabled={procesandoRecuperacion || (codigoEnviado && !codigoValidado && !codigoValido(codigoRecuperacion))} className="btn btn-primario">
                 {procesandoRecuperacion
                   ? 'Procesando...'
                   : !codigoEnviado
@@ -472,7 +459,7 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
                       : 'Confirmar código'}
               </button>
               {codigoEnviado && !codigoValidado && (
-                <button type="button" disabled={procesandoRecuperacion} onClick={solicitarCodigoRecuperacion} className="h-11 rounded-xl border border-neutral-300 px-5 text-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
+                <button type="button" disabled={procesandoRecuperacion} onClick={solicitarCodigoRecuperacion} className="btn btn-secundario">
                   Reenviar código
                 </button>
               )}
@@ -484,23 +471,23 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
         ) : (
           <form onSubmit={cambiarPassword} className="mt-6 space-y-4">
             <div>
-              <label htmlFor="password-actual" className="mb-1.5 block text-sm font-medium text-neutral-800">Contraseña actual</label>
-              <input id="password-actual" type="password" autoComplete="current-password" required value={passwordActual} onChange={(event) => setPasswordActual(event.target.value)} className="h-12 w-full rounded-xl border border-neutral-300 px-4 text-base focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950" />
+              <label htmlFor="password-actual" className="etiqueta">Contraseña actual</label>
+              <input id="password-actual" type="password" autoComplete="current-password" required value={passwordActual} onChange={(event) => setPasswordActual(event.target.value)} className="campo" />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="password-nueva" className="mb-1.5 block text-sm font-medium text-neutral-800">Nueva contraseña</label>
-                <input id="password-nueva" type="password" autoComplete="new-password" minLength={6} required value={passwordNueva} onChange={(event) => setPasswordNueva(event.target.value)} placeholder="Mínimo 6 caracteres" className="h-12 w-full rounded-xl border border-neutral-300 px-4 text-base focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950" />
+                <label htmlFor="password-nueva" className="etiqueta">Nueva contraseña</label>
+                <input id="password-nueva" type="password" autoComplete="new-password" minLength={6} required value={passwordNueva} onChange={(event) => setPasswordNueva(event.target.value)} placeholder="Mínimo 6 caracteres" className="campo" />
               </div>
               <div>
-                <label htmlFor="confirmar-password-nueva" className="mb-1.5 block text-sm font-medium text-neutral-800">Confirmar nueva contraseña</label>
-                <input id="confirmar-password-nueva" type="password" autoComplete="new-password" minLength={6} required value={confirmarPassword} onChange={(event) => setConfirmarPassword(event.target.value)} placeholder="Repetí la contraseña" className="h-12 w-full rounded-xl border border-neutral-300 px-4 text-base focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950" />
+                <label htmlFor="confirmar-password-nueva" className="etiqueta">Confirmar nueva contraseña</label>
+                <input id="confirmar-password-nueva" type="password" autoComplete="new-password" minLength={6} required value={confirmarPassword} onChange={(event) => setConfirmarPassword(event.target.value)} placeholder="Repetí la contraseña" className="campo" />
               </div>
             </div>
-            {passwordError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">{passwordError}</p>}
-            {passwordMensaje && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-800">{passwordMensaje}</p>}
+            {passwordError && <p role="alert" className="aviso aviso-error">{passwordError}</p>}
+            {passwordMensaje && <p role="status" className="aviso aviso-exito">{passwordMensaje}</p>}
             <div className="flex flex-col gap-2 pt-1">
-              <button type="submit" disabled={guardandoPassword} className="h-11 w-full rounded-xl bg-neutral-950 px-5 text-sm font-semibold text-white hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-50">
+              <button type="submit" disabled={guardandoPassword} className="btn btn-primario w-full">
                 {guardandoPassword ? 'Guardando...' : 'Cambiar contraseña'}
               </button>
               <button type="button" onClick={abrirRecuperacion} className="min-h-10 rounded-xl px-4 text-sm font-semibold text-neutral-600 transition hover:bg-neutral-100">

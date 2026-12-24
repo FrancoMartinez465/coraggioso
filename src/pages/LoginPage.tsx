@@ -301,29 +301,9 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   };
 
   return (
-    <section className="min-h-[calc(100svh-104px)] bg-neutral-50 sm:min-h-[calc(100svh-72px)]">
-      <div className={`mx-auto grid min-h-[inherit] max-w-6xl items-center gap-10 px-5 py-10 sm:px-8 sm:py-14 lg:gap-20 ${
-        modoRegistro || esperandoCodigo ? 'lg:grid-cols-[1fr_520px]' : 'lg:grid-cols-[1fr_440px]'
-      }`}>
-        <div className="max-w-lg">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-neutral-500">
-            Coraggioso · Tu cuenta
-          </p>
-          <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-[-0.05em] text-neutral-950 sm:text-5xl">
-            Tu espacio,
-            <br />
-            a tu manera.
-          </h1>
-          <p className="mt-5 max-w-md text-sm leading-relaxed text-neutral-600 sm:text-base">
-            Ingresá para consultar tus pedidos o crear una cuenta y tener todo a mano.
-          </p>
-          <div className="mt-8 h-px w-16 bg-neutral-900" />
-          <p className="mt-4 text-xs font-medium uppercase tracking-[0.16em] text-neutral-500">
-            Marroquinería Coraggioso
-          </p>
-        </div>
-
-        <div className="w-full rounded-2xl border border-neutral-200 bg-white p-6 shadow-[0_12px_40px_rgba(0,0,0,0.04)] sm:p-8">
+    <section className="px-4 py-10 sm:px-6 sm:py-16">
+      <div className={`mx-auto w-full ${modoRegistro || esperandoCodigo ? 'max-w-xl' : 'max-w-md'}`}>
+        <div className="panel p-5 sm:p-8">
           <div className={`mb-7 ${esperandoCodigo || modoRecuperacion ? 'text-center' : ''}`}>
             {(esperandoCodigo || modoRecuperacion) && (
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-700">
@@ -332,7 +312,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                 </svg>
               </div>
             )}
-            <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">
+            <h1 className="titulo text-2xl sm:text-3xl">
               {esperandoCodigo
                 ? 'Revisá tu correo'
                 : modoRecuperacion
@@ -340,8 +320,8 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                     ? 'Elegí una contraseña nueva'
                     : codigoRecuperacionEnviado ? 'Confirmá el código' : 'Recuperar contraseña'
                   : modoRegistro ? 'Crear cuenta' : 'Iniciar sesión'}
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-500">
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-neutral-600">
               {esperandoCodigo
                 ? 'Te enviamos un código para confirmar tu cuenta.'
                 : modoRecuperacion
@@ -352,7 +332,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                       : 'Ingresá el correo asociado a tu cuenta y te enviaremos un código.'
                   : modoRegistro
                     ? 'Registrate para guardar el historial de tus pedidos.'
-                    : 'Ingresá para ver tus pedidos o administrar la tienda.'}
+                    : 'Ingresá para comprar más rápido y seguir tus pedidos.'}
             </p>
           </div>
 
@@ -360,13 +340,13 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
             <form onSubmit={handleVerificarCodigo} className="space-y-6">
               {mensaje && (
                 <div role="status" className="flex items-start gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm leading-relaxed text-neutral-700">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="mt-0.5 h-5 w-5 shrink-0 text-neutral-500">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="mt-0.5 h-5 w-5 shrink-0 text-neutral-600">
                     <path d="m4.5 7.5 7.5 5.25 7.5-5.25M6 5.25h12A1.5 1.5 0 0 1 19.5 6.75v10.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V6.75A1.5 1.5 0 0 1 6 5.25Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                   <p>{mensaje}</p>
                 </div>
               )}
-              <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
+              <div>
                 <label htmlFor="codigo-otp" className="mb-3 block text-center text-sm font-semibold text-neutral-800">
                   Código del correo
                 </label>
@@ -380,15 +360,15 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                   value={codigoOtp}
                   onChange={(e) => setCodigoOtp(e.target.value.replace(/\D/g, '').slice(0, 8))}
                   placeholder="••••••••"
-                  className="h-14 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 text-center font-mono text-2xl tracking-[0.35em] text-neutral-950 placeholder:text-neutral-300 transition focus:border-neutral-950 focus:bg-white focus:outline-none focus:ring-4 focus:ring-neutral-100"
+                  className="campo text-center font-mono text-xl tracking-[0.3em]"
                 />
-                <p className="mt-2 text-center text-xs text-neutral-500">Copialo tal como aparece en el correo, sin espacios.</p>
+                <p className="mt-2 text-center text-xs text-neutral-600">Copialo tal como aparece en el correo, sin espacios.</p>
               </div>
-              {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+              {error && <p role="alert" className="aviso aviso-error">{error}</p>}
               <button
                 type="submit"
                 disabled={cargando || !codigoValido}
-                className="h-12 w-full rounded-xl bg-neutral-950 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40"
+                className="btn btn-primario w-full"
               >
                 {cargando ? 'Verificando...' : 'Verificar y entrar'}
               </button>
@@ -413,7 +393,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                       setError(null);
                       setMensaje(null);
                     }}
-                    className="min-h-10 rounded-lg px-3 text-sm text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900"
+                    className="min-h-10 rounded-lg px-3 text-sm text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
                   >
                     Volver al registro
                   </button>
@@ -436,7 +416,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                 <ol aria-label="Pasos para recuperar la contraseña" className="grid grid-cols-2 gap-2">
                   {[{ label: 'Confirmar código', activo: !codigoRecuperacionValidado }, { label: 'Nueva contraseña', activo: codigoRecuperacionValidado }].map((paso, index) => (
                     <li key={paso.label} className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border px-2 text-center text-xs font-medium sm:text-sm ${
-                      paso.activo ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-200 bg-neutral-50 text-neutral-500'
+                      paso.activo ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-200 bg-neutral-50 text-neutral-600'
                     }`}>
                       <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${
                         paso.activo ? 'bg-white/15' : 'bg-neutral-200 text-neutral-600'
@@ -447,7 +427,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                 </ol>
               )}
               <div>
-                <label htmlFor="email-recuperacion" className="mb-2 block text-sm font-medium text-neutral-800">Correo electrónico</label>
+                <label htmlFor="email-recuperacion" className="etiqueta">Correo electrónico</label>
                 <input
                   id="email-recuperacion"
                   type="email"
@@ -457,12 +437,12 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                   onChange={(event) => setEmail(event.target.value)}
                   readOnly={codigoRecuperacionEnviado}
                   placeholder="nombre@ejemplo.com"
-                  className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-base text-neutral-950 read-only:bg-neutral-50 read-only:text-neutral-500 focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
+                  className="campo"
                 />
               </div>
               {codigoRecuperacionEnviado && !codigoRecuperacionValidado && (
                 <div>
-                  <label htmlFor="codigo-recuperacion-login" className="mb-2 block text-sm font-medium text-neutral-800">Código del correo</label>
+                  <label htmlFor="codigo-recuperacion-login" className="etiqueta">Código del correo</label>
                   <input
                     id="codigo-recuperacion-login"
                     type="text"
@@ -473,7 +453,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                     value={codigoRecuperacion}
                     onChange={(event) => setCodigoRecuperacion(event.target.value.replace(/\D/g, '').slice(0, 8))}
                     placeholder="Copiá el código del correo"
-                    className="h-14 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-4 text-center font-mono text-xl tracking-[0.3em] focus:border-neutral-950 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-950"
+                    className="campo text-center font-mono text-xl tracking-[0.3em]"
                   />
                 </div>
               )}
@@ -481,21 +461,21 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                 <>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="password-recuperacion-login" className="mb-2 block text-sm font-medium text-neutral-800">Nueva contraseña</label>
-                      <input id="password-recuperacion-login" type="password" autoComplete="new-password" minLength={6} required value={passwordRecuperacion} onChange={(event) => setPasswordRecuperacion(event.target.value)} placeholder="Mínimo 6 caracteres" className="h-12 w-full rounded-xl border border-neutral-300 px-4 text-base focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950" />
+                      <label htmlFor="password-recuperacion-login" className="etiqueta">Nueva contraseña</label>
+                      <input id="password-recuperacion-login" type="password" autoComplete="new-password" minLength={6} required value={passwordRecuperacion} onChange={(event) => setPasswordRecuperacion(event.target.value)} placeholder="Mínimo 6 caracteres" className="campo" />
                     </div>
                     <div>
-                      <label htmlFor="confirmar-recuperacion-login" className="mb-2 block text-sm font-medium text-neutral-800">Confirmar nueva contraseña</label>
-                      <input id="confirmar-recuperacion-login" type="password" autoComplete="new-password" minLength={6} required value={confirmarRecuperacion} onChange={(event) => setConfirmarRecuperacion(event.target.value)} placeholder="Repetí la contraseña" className="h-12 w-full rounded-xl border border-neutral-300 px-4 text-base focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950" />
+                      <label htmlFor="confirmar-recuperacion-login" className="etiqueta">Confirmar nueva contraseña</label>
+                      <input id="confirmar-recuperacion-login" type="password" autoComplete="new-password" minLength={6} required value={confirmarRecuperacion} onChange={(event) => setConfirmarRecuperacion(event.target.value)} placeholder="Repetí la contraseña" className="campo" />
                     </div>
                   </div>
                 </>
               )}
-              {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+              {error && <p role="alert" className="aviso aviso-error">{error}</p>}
               <button
                 type="submit"
                 disabled={cargando || (codigoRecuperacionEnviado && !codigoRecuperacionValidado && (codigoRecuperacion.length !== 6 && codigoRecuperacion.length !== 8))}
-                className="h-12 w-full rounded-xl bg-neutral-950 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-50"
+                className="btn btn-primario w-full"
               >
                 {cargando
                   ? 'Procesando...'
@@ -522,7 +502,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                 {modoRegistro && (
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="nombre" className="mb-2 block text-sm font-medium text-neutral-800">
+                      <label htmlFor="nombre" className="etiqueta">
                         Nombre
                       </label>
                       <input
@@ -533,11 +513,11 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                         value={nombre}
                         onChange={(e) => setNombre(e.target.value)}
                         placeholder="Tu nombre"
-                        className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-base text-neutral-950 placeholder:text-neutral-400 transition focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
+                        className="campo"
                       />
                     </div>
                     <div>
-                      <label htmlFor="apellido" className="mb-2 block text-sm font-medium text-neutral-800">
+                      <label htmlFor="apellido" className="etiqueta">
                         Apellido
                       </label>
                       <input
@@ -548,14 +528,14 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                         value={apellido}
                         onChange={(e) => setApellido(e.target.value)}
                         placeholder="Tu apellido"
-                        className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-base text-neutral-950 placeholder:text-neutral-400 transition focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
+                        className="campo"
                       />
                     </div>
                   </div>
                 )}
                 {modoRegistro && (
                   <div>
-                    <label id="genero-label" className="mb-2 block text-sm font-medium text-neutral-800">
+                    <label id="genero-label" className="etiqueta">
                       Género <span className="text-red-700">*</span>
                     </label>
                     <div
@@ -583,16 +563,16 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                             abrirSelectorGenero();
                           }
                         }}
-                        className={`relative flex h-12 w-full items-center justify-center rounded-xl border bg-white px-10 text-center text-base transition focus:outline-none focus:ring-4 ${
+                        className={`relative flex h-12 w-full items-center rounded-[0.625rem] border bg-white pl-3.5 pr-10 text-left text-base transition focus:outline-none focus:ring-4 ${
                           generoAbierto
                             ? 'border-neutral-950 ring-neutral-100'
                             : 'border-neutral-300 hover:border-neutral-500 focus:border-neutral-950 focus:ring-neutral-100'
                         }`}
                       >
-                        <span className={genero ? 'text-neutral-950' : 'text-neutral-400'}>
+                        <span className={genero ? 'text-neutral-950' : 'text-neutral-500'}>
                           {opcionesGenero.find((opcion) => opcion.value === genero)?.label ?? 'Elegí una opción'}
                         </span>
-                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`absolute right-4 h-4 w-4 text-neutral-500 transition-transform ${generoAbierto ? 'rotate-180' : ''}`}>
+                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`absolute right-4 h-4 w-4 text-neutral-600 transition-transform ${generoAbierto ? 'rotate-180' : ''}`}>
                           <path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                       </button>
@@ -616,7 +596,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                                 onFocus={() => setOpcionGeneroActiva(indice)}
                                 onKeyDown={(event) => manejarTeclaOpcionGenero(event, indice)}
                                 onClick={() => elegirGenero(opcion.value)}
-                                className={`relative flex min-h-11 w-full items-center justify-center rounded-lg px-10 text-center text-sm transition ${
+                                className={`relative flex min-h-11 w-full items-center rounded-lg pl-3 pr-10 text-left text-sm transition ${
                                   genero === opcion.value
                                     ? 'bg-neutral-100 font-semibold text-neutral-950'
                                     : 'text-neutral-700 hover:bg-neutral-50 focus:bg-neutral-50'
@@ -637,7 +617,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                   </div>
                 )}
                 <div>
-                  <label htmlFor="email" className="mb-2 block text-sm font-medium text-neutral-800">
+                  <label htmlFor="email" className="etiqueta">
                     Correo electrónico
                   </label>
                   <input
@@ -648,12 +628,12 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="nombre@ejemplo.com"
-                    className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 text-base text-neutral-950 placeholder:text-neutral-400 transition focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
+                    className="campo"
                   />
                 </div>
                 <div className={modoRegistro ? 'grid gap-4 sm:grid-cols-2' : ''}>
                   <div>
-                    <label htmlFor="password" className="mb-2 block text-sm font-medium text-neutral-800">
+                    <label htmlFor="password" className="etiqueta">
                       Contraseña
                     </label>
                     <div className="relative">
@@ -665,8 +645,8 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                         minLength={6}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Mínimo 6 caracteres"
-                        className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 pr-20 text-base text-neutral-950 placeholder:text-neutral-400 transition focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
+                        placeholder={modoRegistro ? 'Mínimo 6 caracteres' : undefined}
+                        className="campo pr-20"
                       />
                       <button
                         type="button"
@@ -681,7 +661,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                   </div>
                   {modoRegistro && (
                     <div>
-                      <label htmlFor="confirmar-password" className="mb-2 block text-sm font-medium text-neutral-800">
+                      <label htmlFor="confirmar-password" className="etiqueta">
                         Confirmar contraseña
                       </label>
                       <div className="relative">
@@ -694,7 +674,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                           value={confirmarPassword}
                           onChange={(e) => setConfirmarPassword(e.target.value)}
                           placeholder="Repetí tu contraseña"
-                          className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-4 pr-20 text-base text-neutral-950 placeholder:text-neutral-400 transition focus:border-neutral-950 focus:outline-none focus:ring-1 focus:ring-neutral-950"
+                          className="campo pr-20"
                         />
                         <button
                           type="button"
@@ -710,12 +690,12 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                   )}
                 </div>
 
-                {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+                {error && <p role="alert" className="aviso aviso-error">{error}</p>}
 
                 <button
                   type="submit"
                   disabled={cargando}
-                  className="h-12 w-full rounded-xl bg-neutral-950 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-50"
+                  className="btn btn-primario w-full"
                 >
                   {cargando ? 'Procesando...' : modoRegistro ? 'Crear cuenta' : 'Ingresar'}
                 </button>

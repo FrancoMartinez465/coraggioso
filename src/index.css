@@ -1,27 +1,262 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
 
-:root {
-  font-family: Inter, "Helvetica Neue", Arial, sans-serif;
-  color: #171717;
-  background: #fafafa;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  scroll-behavior: smooth;
+@theme {
+  --font-sans: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.04);
 }
 
-body {
-  min-width: 320px;
-  margin: 0;
+@layer base {
+  html {
+    color: var(--color-neutral-900);
+    background: #fff;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Con un diálogo abierto, la página de atrás no se desplaza. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    min-width: 320px;
+    margin: 0;
+  }
+
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-neutral-950);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    color: #fff;
+    background: var(--color-neutral-900);
+  }
 }
 
-button,
-input {
-  font: inherit;
+@layer components {
+  /* Títulos: la misma fuente en su ancho expandido, que acompaña el trazo del logotipo. */
+  .titulo {
+    font-stretch: 122%;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+
+  .btn {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 0.5rem 1.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+  }
+
+  .btn-primario {
+    background: var(--color-neutral-950);
+    color: #fff;
+  }
+
+  .btn-primario:hover:not(:disabled) {
+    background: var(--color-neutral-700);
+  }
+
+  .btn-secundario {
+    border-color: var(--color-neutral-300);
+    background: #fff;
+    color: var(--color-neutral-900);
+  }
+
+  .btn-secundario:hover:not(:disabled) {
+    border-color: var(--color-neutral-900);
+  }
+
+  .btn-chico {
+    min-height: 2.5rem;
+    padding: 0.25rem 1rem;
+    font-size: 0.8125rem;
+  }
+
+  /* 16px en los campos: evita que iPhone haga zoom al enfocar. */
+  .campo {
+    width: 100%;
+    min-height: 3rem;
+    border: 1px solid var(--color-neutral-300);
+    border-radius: 0.625rem;
+    background: #fff;
+    padding: 0.625rem 0.875rem;
+    color: var(--color-neutral-950);
+    font-size: 1rem;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .campo::placeholder {
+    color: var(--color-neutral-500);
+  }
+
+  .campo:hover:not(:disabled, :read-only) {
+    border-color: var(--color-neutral-500);
+  }
+
+  .campo:focus {
+    border-color: var(--color-neutral-950);
+    outline: none;
+    box-shadow: 0 0 0 1px var(--color-neutral-950);
+  }
+
+  .campo:disabled,
+  input.campo:read-only:not([type="file"]) {
+    background: var(--color-neutral-100);
+    color: var(--color-neutral-600);
+  }
+
+  .etiqueta {
+    display: block;
+    margin-bottom: 0.375rem;
+    color: var(--color-neutral-800);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .panel {
+    border: 1px solid var(--color-neutral-200);
+    border-radius: 1rem;
+    background: #fff;
+  }
+
+  .aviso {
+    border-radius: 0.625rem;
+    padding: 0.75rem 0.875rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .aviso-error {
+    background: var(--color-red-50);
+    color: var(--color-red-800);
+  }
+
+  .aviso-atencion {
+    background: var(--color-amber-50);
+    color: var(--color-amber-900);
+  }
+
+  .aviso-exito {
+    background: var(--color-emerald-50);
+    color: var(--color-emerald-800);
+  }
+
+  .chip {
+    display: inline-flex;
+    min-height: 2.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border: 1px solid var(--color-neutral-300);
+    border-radius: 999px;
+    background: #fff;
+    padding: 0.25rem 1rem;
+    color: var(--color-neutral-800);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+
+  .chip:hover:not(:disabled) {
+    border-color: var(--color-neutral-900);
+  }
+
+  .chip[aria-pressed="true"] {
+    border-color: var(--color-neutral-950);
+    background: var(--color-neutral-950);
+    color: #fff;
+  }
+
+  .chip:disabled {
+    border-color: var(--color-neutral-200);
+    color: var(--color-neutral-400);
+    text-decoration: line-through;
+  }
 }
 
-::selection {
-  color: #fff;
-  background: #171717;
+@utility sin-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Diálogos nativos: carrito lateral y ficha de producto. */
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open]::backdrop {
+    animation: aparecer 0.2s ease-out;
+  }
+
+  .entra-lateral[open] {
+    animation: entrar-lateral 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .entra-abajo[open] {
+    animation: entrar-abajo 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes entrar-lateral {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes entrar-abajo {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
 }
