@@ -14,7 +14,7 @@ export class LimiteError extends Component<{ children: ReactNode }, { fallo: boo
       <section role="alert" className="mx-auto max-w-md space-y-4 px-5 py-24 text-center">
         <h1 className="titulo text-2xl">No pudimos mostrar la página</h1>
         <p className="text-neutral-600">Recargala para volver a intentar. Tu carrito queda guardado.</p>
-        <button type="button" onClick={() => window.location.reload()} className="btn btn-primario">
+        <button type="button" onClick={() => window.location.reload()} className="btn btn-primario w-full max-w-72">
           Recargar
         </button>
       </section>

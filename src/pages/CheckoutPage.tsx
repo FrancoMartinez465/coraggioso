@@ -327,7 +327,7 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
         <div className="panel space-y-6 p-5 sm:p-8">
           <div className="text-center">
             {!faltaTransferir && (
-              <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">
+              <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-neutral-950 text-white">
                 <IconoTilde className="h-6 w-6" />
               </span>
             )}
@@ -383,7 +383,7 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
       <section className="mx-auto max-w-md space-y-5 px-5 py-24 text-center">
         <h1 className="titulo text-2xl">Tu carrito está vacío</h1>
         <p className="text-neutral-600">Agregá productos para completar una compra.</p>
-        <button type="button" onClick={onBack} className="btn btn-primario">Ver la colección</button>
+        <button type="button" onClick={onBack} className="btn btn-primario w-full max-w-72">Ver la colección</button>
       </section>
     );
   }
@@ -411,22 +411,19 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
   );
 
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-8 sm:pt-10">
-      <button type="button" onClick={onBack} className="mb-3 min-h-11 text-sm text-neutral-700 underline-offset-4 hover:underline">
-        ← Seguir comprando
-      </button>
-      <h1 className="titulo text-3xl sm:text-4xl">Completar compra</h1>
+    <section className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-8 sm:pb-28 sm:pt-16">
+      <h1 className="titulo text-center text-3xl sm:text-4xl">Completar compra</h1>
       {!perfil && (
-        <p className="mt-2 text-neutral-700">
+        <p className="mx-auto mt-3 max-w-md text-center text-neutral-600">
           Podés comprar sin cuenta, o{' '}
-          <button type="button" onClick={() => navegar('login')} className="-my-2 py-2 font-semibold underline underline-offset-4">
+          <button type="button" onClick={() => navegar('login')} className="-my-2 py-2 text-neutral-950 underline underline-offset-4">
             ingresar
           </button>{' '}
           para seguir tu pedido.
         </p>
       )}
 
-      <details className="panel group mt-6 lg:hidden">
+      <details className="panel group mt-8 lg:hidden">
         <summary className="flex min-h-14 list-none items-center justify-between gap-3 px-4 [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-1.5 text-sm">
             Ver resumen ({totalItems}) <IconoFlecha className="h-4 w-4 transition group-open:rotate-180" />
@@ -436,10 +433,10 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
         <div className="border-t border-neutral-200 px-4 pb-1">{listaProductos}</div>
       </details>
 
-      <div className="mt-6 grid items-start gap-8 sm:mt-8 lg:grid-cols-[1fr_24rem]">
+      <div className="mt-5 grid items-start gap-8 lg:mt-12 lg:grid-cols-[1fr_24rem]">
         <form onSubmit={handleSubmit} className="panel divide-y divide-neutral-200 px-4 sm:px-8">
           <fieldset disabled={enviando} className="space-y-4 py-6 sm:py-8">
-            <legend className="float-left mb-4 w-full text-lg font-semibold">Tus datos</legend>
+            <legend className="titulo float-left mb-5 w-full text-center text-xl">Tus datos</legend>
             <label className="clear-both block">
               <span className="etiqueta">Nombre y apellido</span>
               <input type="text" required autoComplete="name" value={nombre} onChange={(e) => setNombre(e.target.value)} className="campo" />
@@ -457,8 +454,8 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
           </fieldset>
 
           <fieldset disabled={enviando} className="space-y-4 py-6 sm:py-8">
-            <legend className="float-left mb-4 w-full text-lg font-semibold">Entrega</legend>
-            <div className="clear-both grid gap-3 sm:grid-cols-2">
+            <legend className="titulo float-left mb-5 w-full text-center text-xl">Entrega</legend>
+            <div className="clear-both grid grid-cols-2 gap-3">
               <Opcion nombre="entrega" titulo="Retiro en punto" detalle="Coordinás el retiro con la tienda" elegida={tipoEntrega === 'retiro'} onElegir={() => setTipoEntrega('retiro')} />
               <Opcion nombre="entrega" titulo="Envío a domicilio" detalle="Solo en Córdoba Capital" elegida={tipoEntrega === 'envio'} onElegir={() => setTipoEntrega('envio')} />
             </div>
@@ -467,7 +464,7 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
               <div className="space-y-4">
                 <div>
                   <label htmlFor="direccion" className="etiqueta">Calle y altura</label>
-                  <div className="flex flex-col gap-2.5 sm:flex-row">
+                  <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
                     <input
                       ref={direccionRef}
                       id="direccion"
@@ -490,7 +487,7 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
                       placeholder="Ej.: Av. Colón 1234"
                       className="campo"
                     />
-                    <button type="button" onClick={() => void buscarDireccion()} disabled={buscandoDireccion} className="btn btn-secundario shrink-0">
+                    <button type="button" onClick={() => void buscarDireccion()} disabled={buscandoDireccion} className="btn btn-secundario">
                       {buscandoDireccion ? 'Verificando...' : 'Verificar'}
                     </button>
                   </div>
@@ -509,7 +506,7 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
                             setErrorDireccion(null);
                             setError(null);
                           }}
-                          className="w-full rounded-[0.625rem] border border-neutral-300 px-3.5 py-3 text-left text-sm hover:border-neutral-900"
+                          className="w-full border border-neutral-400 px-3.5 py-3 text-left text-sm hover:border-neutral-900"
                         >
                           {sugerencia.nomenclatura}
                         </button>
@@ -532,9 +529,9 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
           </fieldset>
 
           <fieldset disabled={enviando} className="space-y-4 py-6 sm:py-8">
-            <legend className="float-left mb-4 w-full text-lg font-semibold">Pago</legend>
-            <div className="clear-both grid gap-3 sm:grid-cols-2">
-              <Opcion nombre="pago" titulo="Transferencia" detalle="Te mostramos los datos al crear el pedido" elegida={metodoPago === 'transferencia'} onElegir={() => setMetodoPago('transferencia')} />
+            <legend className="titulo float-left mb-5 w-full text-center text-xl">Pago</legend>
+            <div className="clear-both grid grid-cols-2 gap-3">
+              <Opcion nombre="pago" titulo="Transferencia" detalle="Te damos los datos al confirmar" elegida={metodoPago === 'transferencia'} onElegir={() => setMetodoPago('transferencia')} />
               <Opcion nombre="pago" titulo="Efectivo" detalle="Abonás al retirar o recibir" elegida={metodoPago === 'efectivo'} onElegir={() => setMetodoPago('efectivo')} />
             </div>
             {metodoPago === 'transferencia' && !transferenciaConfigurada && (
@@ -566,11 +563,12 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
                   ? 'Crear pedido y ver datos para transferir'
                   : `Confirmar pedido · ${formatPrice(subtotal)}`}
             </button>
+            <button type="button" onClick={onBack} className="btn btn-secundario w-full">Seguir comprando</button>
           </div>
         </form>
 
         <aside className="panel sticky top-24 hidden p-6 lg:block">
-          <h2 className="text-lg font-semibold">Resumen</h2>
+          <h2 className="titulo text-center text-xl">Resumen</h2>
           <div className="mt-2 max-h-[50dvh] overflow-y-auto">{listaProductos}</div>
           <div className="flex items-baseline justify-between border-t border-neutral-200 pt-4">
             <span>Total</span>
@@ -592,11 +590,11 @@ interface OpcionProps {
 
 function Opcion({ nombre, titulo, detalle, elegida, onElegir }: OpcionProps) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-neutral-300 p-4 transition hover:border-neutral-500 has-checked:border-neutral-950 has-checked:ring-1 has-checked:ring-neutral-950 has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-neutral-950">
-      <input type="radio" name={nombre} checked={elegida} onChange={onElegir} className="mt-0.5 h-5 w-5 shrink-0 accent-neutral-950 outline-none" />
+    <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center border border-neutral-400 px-2 py-4 text-center transition-colors hover:border-neutral-950 has-checked:border-neutral-950 has-checked:bg-neutral-950 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-neutral-950">
+      <input type="radio" name={nombre} checked={elegida} onChange={onElegir} className="sr-only" />
       <span>
         <span className="block font-semibold">{titulo}</span>
-        <span className="mt-0.5 block text-sm text-neutral-600">{detalle}</span>
+        <span className="mt-1 block text-sm opacity-75">{detalle}</span>
       </span>
     </label>
   );

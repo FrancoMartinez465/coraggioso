@@ -25,22 +25,22 @@ export function CartDrawer({ onCheckout, onVerCatalogo }: CartDrawerProps) {
       className="entra-lateral m-0 ml-auto h-dvh max-h-none w-full max-w-md bg-white"
     >
       <div className="flex h-full flex-col">
-        <div className="flex items-center justify-between border-b border-neutral-200 py-3 pl-5 pr-3">
-          <h2 id="cart-title" className="titulo text-lg">
+        <div className="grid h-16 grid-cols-[2.75rem_1fr_2.75rem] items-center border-b border-neutral-300 px-3">
+          <h2 id="cart-title" className="titulo col-start-2 text-center text-lg">
             Tu carrito{totalItems > 0 && <span className="text-neutral-500"> ({totalItems})</span>}
           </h2>
           <button
             type="button"
             onClick={closeCart}
             aria-label="Cerrar carrito"
-            className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-neutral-100"
+            className="flex h-11 w-11 items-center justify-center hover:bg-neutral-950 hover:text-white"
           >
             <IconoCerrar />
           </button>
         </div>
 
         {items.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center gap-5 px-8 text-center">
             <p className="text-neutral-600">Todavía no agregaste productos.</p>
             <button
               type="button"
@@ -48,7 +48,7 @@ export function CartDrawer({ onCheckout, onVerCatalogo }: CartDrawerProps) {
                 closeCart();
                 onVerCatalogo();
               }}
-              className="btn btn-primario"
+              className="btn btn-primario w-full max-w-72"
             >
               Ver la colección
             </button>
@@ -59,7 +59,7 @@ export function CartDrawer({ onCheckout, onVerCatalogo }: CartDrawerProps) {
                   closeCart();
                   onCheckout();
                 }}
-                className="btn btn-secundario"
+                className="btn btn-secundario w-full max-w-72"
               >
                 Ver mi último pedido
               </button>
@@ -109,7 +109,7 @@ export function CartDrawer({ onCheckout, onVerCatalogo }: CartDrawerProps) {
                           type="button"
                           onClick={() => removeItem(item.key)}
                           aria-label={`Quitar ${item.producto.nombre} del carrito`}
-                          className="min-h-11 px-2 text-sm text-neutral-600 underline underline-offset-4 hover:text-red-700"
+                          className="enlace"
                         >
                           Quitar
                         </button>

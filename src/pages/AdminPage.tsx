@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { CATEGORIAS_PRODUCTO, supabase, type CategoriaProducto, type EstadoPedido, type Producto, type Variante } from '../lib/supabase';
+import { CATEGORIAS_PRODUCTO, supabase, type CategoriaProducto, type EstadoPedido, type Perfil, type Producto, type Variante } from '../lib/supabase';
 import { prepararFoto } from '../lib/imagen';
 import { referenciaPedido } from '../lib/pedidos';
 import { normalizarTexto } from '../lib/texto';
 import { useAlVolver } from '../hooks/useAlVolver';
+import { CabeceraCuenta } from '../components/CabeceraCuenta';
+import { CampoFoto } from '../components/CampoFoto';
 import { AdminPedido, type PedidoAdmin } from '../components/AdminPedido';
 import { IconoBuscar, IconoCerrar } from '../components/Iconos';
 import { subscribeToVariantStockChanges } from '../lib/stockRealtime';
@@ -12,7 +14,7 @@ import { AdminProducto } from '../components/AdminProducto';
 // Cada foto tiene un nombre único: el navegador puede guardarla un año sin volver a pedirla.
 const opcionesFoto = { contentType: 'image/jpeg', cacheControl: '31536000' };
 
-export function AdminPage() {
+export function AdminPage({ perfil }: { perfil: Perfil }) {
   const [tab, setTab] = useState<'pedidos' | 'productos'>('pedidos');
   const [filtroEstado, setFiltroEstado] = useState<'todos' | EstadoPedido>('todos');
   const [pedidos, setPedidos] = useState<PedidoAdmin[]>([]);
@@ -429,22 +431,10 @@ export function AdminPage() {
   };
 
   return (
-    <section className="mx-auto max-w-6xl space-y-5 px-4 pb-16 pt-8 sm:px-8 sm:pt-12">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="titulo text-3xl sm:text-4xl">Administración</h1>
-        <button
-          type="button"
-          onClick={() => {
-            setError(null);
-            void cargarTodo();
-          }}
-          className="btn btn-secundario btn-chico"
-        >
-          Actualizar
-        </button>
-      </div>
+    <section className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-8 sm:pb-28 sm:pt-16">
+      <CabeceraCuenta titulo="Administración" actual="admin" perfil={perfil} />
 
-      <div role="group" aria-label="Secciones" className="flex gap-6 border-b border-neutral-300">
+      <div role="group" aria-label="Secciones" className="mb-6 grid grid-cols-2 border-b border-neutral-300 sm:mb-8">
         {([['pedidos', 'Pedidos', pedidos.length], ['productos', 'Productos', productos.length]] as const).map(
           ([id, etiqueta, cantidad]) => (
             <button
@@ -452,7 +442,7 @@ export function AdminPage() {
               type="button"
               aria-pressed={tab === id}
               onClick={() => setTab(id)}
-              className="-mb-px min-h-12 border-b-2 border-transparent text-neutral-600 hover:text-neutral-950 aria-pressed:border-neutral-950 aria-pressed:font-semibold aria-pressed:text-neutral-950"
+              className="titulo -mb-px min-h-14 border-b-2 border-transparent text-lg text-neutral-500 hover:text-neutral-950 aria-pressed:border-neutral-950 aria-pressed:text-neutral-950 sm:text-xl"
             >
               {etiqueta} <span className="text-sm font-normal tabular-nums">({cantidad})</span>
             </button>
@@ -462,7 +452,7 @@ export function AdminPage() {
 
       {/* Fijo abajo: la acción puede estar lejos del principio de la página. */}
       {(error || msg) && (
-        <div className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-lg items-start gap-2 rounded-xl bg-neutral-950 py-1.5 pl-4 pr-1.5 text-sm leading-relaxed text-white shadow-xl">
+        <div className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-lg items-start gap-2 bg-neutral-950 py-1.5 pl-4 pr-1.5 text-sm leading-relaxed text-white shadow-xl">
           <p role={error ? 'alert' : 'status'} className="flex-1 py-2.5">{error ?? msg}</p>
           <button
             type="button"
@@ -471,7 +461,7 @@ export function AdminPage() {
               setMsg(null);
             }}
             aria-label="Cerrar aviso"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10 focus-visible:outline-white"
+            className="flex h-11 w-11 shrink-0 items-center justify-center hover:bg-white/10 focus-visible:outline-white"
           >
             <IconoCerrar className="h-4 w-4" />
           </button>
@@ -482,24 +472,36 @@ export function AdminPage() {
         <p role="status" className="py-16 text-center text-neutral-600">Cargando...</p>
       ) : tab === 'pedidos' ? (
         <div className="space-y-4">
-          <Buscador etiqueta="Buscar pedidos por nombre, teléfono o número" valor={busquedaPedido} onChange={setBusquedaPedido} />
-          <div role="group" aria-label="Filtrar pedidos por estado" className="sin-barra -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0">
+          <div role="group" aria-label="Filtrar pedidos por estado" className="grid grid-cols-3 border-l border-t border-neutral-300 sm:grid-cols-6">
             {filtrosPedido.map((filtro) => (
               <button
                 key={filtro.id}
                 type="button"
                 aria-pressed={filtroEstado === filtro.id}
                 onClick={() => setFiltroEstado(filtro.id)}
-                className="chip"
+                className="flex min-h-20 flex-col-reverse items-center justify-center gap-0.5 border-b border-r border-neutral-300 text-[13px] hover:bg-neutral-100 aria-pressed:bg-neutral-950 aria-pressed:text-white sm:min-h-24 sm:text-sm"
               >
                 {filtro.etiqueta}
-                <span className="text-xs tabular-nums opacity-65">
+                <span className="titulo text-2xl tabular-nums sm:text-3xl">
                   {filtro.id === 'todos'
                     ? pedidos.length
                     : pedidos.filter((pedido) => pedido.estado === filtro.id).length}
                 </span>
               </button>
             ))}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
+            <Buscador etiqueta="Buscar pedidos por nombre, teléfono o número" valor={busquedaPedido} onChange={setBusquedaPedido} />
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                void cargarTodo();
+              }}
+              className="btn btn-secundario"
+            >
+              Actualizar
+            </button>
           </div>
 
           {pedidos.length === 0 ? (
@@ -535,7 +537,7 @@ export function AdminPage() {
             onSubmit={(e) => (editingProductId ? editarProducto(e) : crearProducto(e))}
             className={`panel scroll-mt-24 space-y-4 p-4 sm:p-6 lg:block ${formAbierto ? '' : 'hidden'}`}
           >
-            <h2 className="text-lg font-semibold">{editingProductId ? 'Editar producto' : 'Nuevo producto'}</h2>
+            <h2 className="titulo text-center text-xl">{editingProductId ? 'Editar producto' : 'Nuevo producto'}</h2>
             <div>
               <label htmlFor="producto-nombre" className="etiqueta">
                 Nombre <span className="text-red-700">*</span>
@@ -576,17 +578,9 @@ export function AdminPage() {
               <label htmlFor="producto-foto" className="etiqueta">
                 {editingProductId ? 'Foto nueva (opcional)' : <>Foto <span className="text-red-700">*</span></>}
               </label>
-              <input
-                ref={archivoRef}
-                id="producto-foto"
-                type="file"
-                accept="image/*"
-                required={!editingProductId}
-                onChange={(e) => elegirArchivo(e.target.files?.[0] ?? null)}
-                className="campo text-sm file:mr-3 file:rounded-full file:border-0 file:bg-neutral-200 file:px-3 file:py-1.5 file:font-medium"
-              />
+              <CampoFoto id="producto-foto" inputRef={archivoRef} archivo={archivo} obligatorio={!editingProductId} onElegir={elegirArchivo} />
               {fotoPreview && (
-                <img src={fotoPreview} alt="Vista previa de la foto" className="mt-3 aspect-[4/5] w-28 bg-neutral-100 object-cover" />
+                <img src={fotoPreview} alt="Vista previa de la foto" className="mx-auto mt-3 aspect-[4/5] w-32 bg-neutral-100 object-cover" />
               )}
             </div>
             <div>
@@ -678,11 +672,11 @@ export function AdminPage() {
                 Las variantes y el stock se manejan desde la lista de productos.
               </p>
             )}
-            <div className="flex gap-2">
+            <div className="grid auto-cols-fr grid-flow-col gap-3">
               <button
                 type="submit"
                 disabled={guardando}
-                className="btn btn-primario flex-1"
+                className="btn btn-primario px-2"
               >
                 {guardando ? 'Guardando...' : editingProductId ? 'Guardar cambios' : 'Publicar producto'}
               </button>
@@ -696,7 +690,7 @@ export function AdminPage() {
                     setError(null);
                     setMsg(null);
                   }}
-                  className="btn btn-secundario"
+                  className="btn btn-secundario px-2"
                 >
                   Cancelar
                 </button>

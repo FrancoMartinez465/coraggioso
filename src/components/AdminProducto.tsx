@@ -60,10 +60,8 @@ export function AdminProducto({
     });
   };
 
-  const accion = 'min-h-11 text-sm font-medium underline underline-offset-4 hover:text-neutral-600 disabled:opacity-50';
-
   return (
-    <article className="panel p-4 sm:p-5">
+    <article className="panel p-4 sm:p-6">
       <div className="flex gap-4">
         <img
           src={producto.imagen_url}
@@ -77,21 +75,22 @@ export function AdminProducto({
           </div>
           <p className="mt-0.5 text-sm text-neutral-600">
             {producto.categoria ?? 'Sin categoría'}
-            {!producto.activo && <strong className="text-amber-800"> · Oculto en la tienda</strong>}
           </p>
-          <div className="flex flex-wrap gap-x-5">
-            <button type="button" onClick={onEditar} className={accion}>Editar</button>
-            <button type="button" disabled={guardando} onClick={() => void ejecutar(onCambiarPublicacion)} className={accion}>
-              {producto.activo ? 'Ocultar' : 'Publicar'}
-            </button>
-            <button type="button" aria-expanded={agregando} onClick={() => setAgregando((valor) => !valor)} className={accion}>
-              Agregar variante
-            </button>
-          </div>
+          {!producto.activo && <p className="insignia mt-2">Oculto en la tienda</p>}
         </div>
       </div>
 
-      <ul className="mt-3 divide-y divide-neutral-200 border-t border-neutral-200">
+      <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+        <button type="button" onClick={onEditar} className="btn btn-secundario px-1 text-sm">Editar</button>
+        <button type="button" disabled={guardando} onClick={() => void ejecutar(onCambiarPublicacion)} className="btn btn-secundario px-1 text-sm">
+          {producto.activo ? 'Ocultar' : 'Publicar'}
+        </button>
+        <button type="button" aria-expanded={agregando} onClick={() => setAgregando((valor) => !valor)} className="btn btn-secundario px-1 text-sm">
+          Agregar variante
+        </button>
+      </div>
+
+      <ul className="mt-4 divide-y divide-neutral-200 border-t border-neutral-200">
         {(producto.variantes ?? []).map((variante) => (
           <li key={variante.id} className="flex items-center justify-between gap-3 py-2 text-sm">
             <span>
@@ -110,7 +109,7 @@ export function AdminProducto({
       </ul>
 
       {agregando && (
-        <form onSubmit={guardarVariante} className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-neutral-100 p-4 sm:grid-cols-[1fr_1fr_6rem_auto] sm:items-end">
+        <form onSubmit={guardarVariante} className="mt-4 grid grid-cols-2 items-end gap-3 bg-neutral-100 p-4 sm:grid-cols-4">
           <label>
             <span className="etiqueta">Color</span>
             <input type="text" required value={color} onChange={(e) => setColor(e.target.value)} className="campo" />
@@ -123,7 +122,7 @@ export function AdminProducto({
             <span className="etiqueta">Stock</span>
             <input type="number" required min={0} step={1} value={stock} onChange={(e) => setStock(e.target.value)} className="campo" />
           </label>
-          <button type="submit" disabled={guardando} className="btn btn-primario self-end">Agregar</button>
+          <button type="submit" disabled={guardando} className="btn btn-primario px-2">Agregar</button>
           {aviso && <p role="alert" className="col-span-full text-sm text-red-700">{aviso}</p>}
         </form>
       )}
@@ -151,7 +150,7 @@ function StockVariante({ variante, guardando, onGuardar }: StockVarianteProps) {
       }}
     >
       {numero !== variante.stock && (
-        <button type="submit" disabled={!valido || guardando} className="btn btn-primario btn-chico">Guardar</button>
+        <button type="submit" disabled={!valido || guardando} className="btn btn-primario px-4 text-sm">Guardar</button>
       )}
       <input
         type="number"

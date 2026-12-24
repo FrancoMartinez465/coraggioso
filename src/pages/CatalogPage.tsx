@@ -5,8 +5,8 @@ import { useAlVolver } from '../hooks/useAlVolver';
 import { abrirProducto, cerrarProducto, filtrarCategoria, type FiltroCategoria } from '../hooks/useRuta';
 import { ProductCard } from '../components/ProductCard';
 import { ProductDialog } from '../components/ProductDialog';
-import { IconoBuscar, IconoFlecha } from '../components/Iconos';
-import logoCoraggioso from '../../logo.jpeg';
+import { IconoBuscar } from '../components/Iconos';
+import { CueroConLogo } from '../components/Logo';
 import { subscribeToVariantStockChanges } from '../lib/stockRealtime';
 
 interface OpcionFiltroCategoria {
@@ -122,71 +122,39 @@ export function CatalogPage({ productoId, categoria }: CatalogPageProps) {
 
   return (
     <>
-      <section className="relative overflow-hidden bg-neutral-950 text-white">
-        {/* La foto se funde con el fondo negro: hacia abajo en celular, hacia la izquierda en PC. */}
-        <img
-          src={logoCoraggioso}
-          alt="Coraggioso"
-          fetchPriority="high"
-          className="w-full scale-[1.02] [mask-image:linear-gradient(to_bottom,black_70%,transparent)] md:absolute md:inset-y-0 md:right-0 md:h-full md:w-[58%] md:object-cover md:[mask-image:linear-gradient(to_right,transparent,black_11%)]"
-        />
-        <div className="relative mx-auto max-w-7xl px-5 pb-9 pt-1 sm:px-8 md:py-28 lg:py-36">
-          <div className="md:max-w-[40%]">
-            <h1 className="titulo text-4xl sm:text-5xl lg:text-[3.4rem]">
-              Menos ruido.
-              <br />
-              Más estilo.
-            </h1>
-            <p className="mt-4 max-w-sm leading-relaxed text-neutral-300 sm:mt-6">
-              Marroquinería con identidad para acompañarte todos los días.
-            </p>
-            <button
-              type="button"
-              onClick={() => document.getElementById('productos')?.scrollIntoView({ behavior: 'smooth' })}
-              className="btn mt-6 bg-white text-neutral-950 hover:bg-neutral-200 focus-visible:outline-white sm:mt-8"
-            >
-              Ver la colección <IconoFlecha className="h-4 w-4" />
-            </button>
-          </div>
+      <section className="bg-neutral-950 text-center text-white">
+        <div className="relative mx-auto max-w-[120rem]">
+          <CueroConLogo encuadre="12 170 1146 470" className="block aspect-[1146/470] max-h-[42rem] w-full" />
+          <div className="absolute inset-x-0 bottom-0 h-[12%] bg-linear-to-t from-neutral-950 to-transparent" />
+        </div>
+        <div className="relative px-5 pb-14 pt-6 sm:pb-20 sm:pt-8">
+          <h1 className="titulo text-4xl sm:text-5xl">Menos ruido. Más estilo.</h1>
+          <p className="mx-auto mt-4 max-w-md leading-relaxed text-neutral-300">
+            Marroquinería con identidad para acompañarte todos los días.
+          </p>
+          <button
+            type="button"
+            onClick={() => document.getElementById('productos')?.scrollIntoView({ behavior: 'smooth' })}
+            className="btn btn-claro mt-8 w-full max-w-72"
+          >
+            Ver la colección
+          </button>
         </div>
       </section>
 
-      <section id="productos" className="mx-auto max-w-7xl scroll-mt-16 px-5 pb-20 pt-10 sm:px-8 sm:pb-28 sm:pt-16">
+      <section id="productos" className="mx-auto max-w-[90rem] scroll-mt-16 px-3 pb-20 pt-14 sm:px-8 sm:pb-32 sm:pt-20">
         {productoId && !cargando && !error && !productoAbierto && (
-          <p role="status" className="aviso aviso-atencion mb-6">
+          <p role="status" className="aviso mx-auto mb-8 max-w-xl text-center">
             Ese producto ya no está disponible. Mirá el resto de la colección.
           </p>
         )}
 
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <h2 className="titulo text-3xl sm:text-4xl">La colección</h2>
-          <div className="flex gap-2.5">
-            <label className="relative min-w-0 flex-1 md:w-72">
-              <span className="sr-only">Buscar productos</span>
-              <IconoBuscar className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" />
-              <input
-                type="search"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                placeholder="Buscar"
-                className="campo pl-11"
-              />
-            </label>
-            <label>
-              <span className="sr-only">Ordenar productos</span>
-              <select value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="campo w-auto">
-                <option value="recientes">Recientes</option>
-                <option value="menor_precio">Menor precio</option>
-                <option value="mayor_precio">Mayor precio</option>
-              </select>
-            </label>
-          </div>
-        </div>
+        <h2 className="titulo text-center text-3xl sm:text-4xl">La colección</h2>
 
         <div
           role="group"
           aria-label="Filtrar productos por categoría"
-          className="sin-barra -mx-5 mb-7 mt-5 flex gap-2 overflow-x-auto px-5 py-1 sm:mx-0 sm:mb-10 sm:flex-wrap sm:px-0"
+          className="mx-auto mt-6 flex flex-wrap justify-center gap-x-5 sm:mt-8 sm:gap-x-9"
         >
           {opcionesCategoria.map((opcion) => (
             <button
@@ -194,22 +162,44 @@ export function CatalogPage({ productoId, categoria }: CatalogPageProps) {
               type="button"
               aria-pressed={categoriaSeleccionada === opcion.id}
               onClick={() => filtrarCategoria(opcion.id)}
-              className="chip"
+              className="min-h-11 border-b border-transparent text-[15px] text-neutral-600 hover:text-neutral-950 aria-pressed:border-neutral-950 aria-pressed:text-neutral-950"
             >
               {opcion.etiqueta}
-              {!cargando && !error && <span className="text-xs tabular-nums opacity-65">{opcion.cantidad}</span>}
+              {!cargando && !error && <span className="ml-1 text-xs tabular-nums">({opcion.cantidad})</span>}
             </button>
           ))}
         </div>
 
+        <div className="mx-auto mb-8 mt-6 grid max-w-xl grid-cols-2 sm:mb-14 sm:mt-8">
+          <label className="relative">
+            <span className="sr-only">Buscar productos</span>
+            <IconoBuscar className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-5 w-5 -translate-y-1/2" />
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar"
+              className="campo pl-11"
+            />
+          </label>
+          <label className="-ml-px">
+            <span className="sr-only">Ordenar productos</span>
+            <select value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="campo">
+              <option value="recientes">Más recientes</option>
+              <option value="menor_precio">Menor precio</option>
+              <option value="mayor_precio">Mayor precio</option>
+            </select>
+          </label>
+        </div>
+
         {cargando ? (
-          <div role="status" className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
+          <div role="status" className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
             <span className="sr-only">Cargando productos...</span>
             {[1, 2, 3, 4].map((n) => (
               <div key={n} className="animate-pulse">
                 <div className="aspect-[4/5] bg-neutral-200" />
-                <div className="mt-3 h-4 w-2/3 bg-neutral-200" />
-                <div className="mt-2 h-4 w-1/3 bg-neutral-200" />
+                <div className="mx-auto mt-4 h-4 w-2/3 bg-neutral-200" />
+                <div className="mx-auto mt-2 h-4 w-1/3 bg-neutral-200" />
               </div>
             ))}
           </div>
@@ -246,7 +236,7 @@ export function CatalogPage({ productoId, categoria }: CatalogPageProps) {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 sm:gap-y-12 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-6 sm:gap-y-16 md:grid-cols-3 lg:grid-cols-4">
             {filtrados.map((producto) => (
               <ProductCard key={producto.id} producto={producto} onAbrir={abrirProducto} />
             ))}

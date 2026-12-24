@@ -1,18 +1,14 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { mensajeDeErrorAuth } from '../lib/authError';
+import { CueroConLogo } from '../components/Logo';
+import { PasosClave } from '../components/PasosClave';
 
 interface LoginPageProps {
   onAuthSuccess: () => void;
 }
 
-const opcionesGenero = [
-  { value: 'Mujer', label: 'Mujer' },
-  { value: 'Hombre', label: 'Hombre' },
-  { value: 'No binario', label: 'No binario' },
-  { value: 'Otro', label: 'Otro' },
-  { value: 'Prefiero no decirlo', label: 'Prefiero no decirlo' },
-] as const;
+const opcionesGenero = ['Mujer', 'Hombre', 'No binario', 'Otro', 'Prefiero no decirlo'];
 
 export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   const [modoRegistro, setModoRegistro] = useState(false);
@@ -23,8 +19,6 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   const [nombre, setNombre] = useState('');
   const [apellido, setApellido] = useState('');
   const [genero, setGenero] = useState('');
-  const [generoAbierto, setGeneroAbierto] = useState(false);
-  const [opcionGeneroActiva, setOpcionGeneroActiva] = useState(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmarPassword, setConfirmarPassword] = useState('');
@@ -38,54 +32,9 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const codigoValido = codigoOtp.length === 6 || codigoOtp.length === 8;
-  const botonGeneroRef = useRef<HTMLButtonElement>(null);
-  const opcionesGeneroRef = useRef<Array<HTMLButtonElement | null>>([]);
-  const indiceGeneroSeleccionado = opcionesGenero.findIndex((opcion) => opcion.value === genero);
-
-  useEffect(() => {
-    if (generoAbierto) opcionesGeneroRef.current[opcionGeneroActiva]?.focus();
-  }, [generoAbierto, opcionGeneroActiva]);
-
-  const abrirSelectorGenero = () => {
-    setOpcionGeneroActiva(indiceGeneroSeleccionado >= 0 ? indiceGeneroSeleccionado : 0);
-    setGeneroAbierto(true);
-  };
-
-  const elegirGenero = (valor: string) => {
-    setGenero(valor);
-    setGeneroAbierto(false);
-    setError((actual) => actual === 'Seleccioná una opción para continuar.' ? null : actual);
-    botonGeneroRef.current?.focus();
-  };
-
-  const manejarTeclaOpcionGenero = (event: KeyboardEvent<HTMLButtonElement>, indice: number) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      setGeneroAbierto(false);
-      botonGeneroRef.current?.focus();
-      return;
-    }
-
-    let siguienteIndice: number | null = null;
-    if (event.key === 'ArrowDown') siguienteIndice = (indice + 1) % opcionesGenero.length;
-    if (event.key === 'ArrowUp') siguienteIndice = (indice - 1 + opcionesGenero.length) % opcionesGenero.length;
-    if (event.key === 'Home') siguienteIndice = 0;
-    if (event.key === 'End') siguienteIndice = opcionesGenero.length - 1;
-
-    if (siguienteIndice !== null) {
-      event.preventDefault();
-      setOpcionGeneroActiva(siguienteIndice);
-      opcionesGeneroRef.current[siguienteIndice]?.focus();
-    }
-  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (modoRegistro && !genero) {
-      setError('Seleccioná una opción para continuar.');
-      abrirSelectorGenero();
-      return;
-    }
     if (modoRegistro && password !== confirmarPassword) {
       setError('Las contraseñas no coinciden. Revisá que hayas escrito lo mismo en ambos campos.');
       return;
@@ -289,6 +238,14 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
     setMensaje(null);
   };
 
+  const cambiarModo = (registro: boolean) => {
+    setModoRegistro(registro);
+    setPassword('');
+    setConfirmarPassword('');
+    setError(null);
+    setMensaje(null);
+  };
+
   const volverAInicioSesion = () => {
     setModoRecuperacion(false);
     setCodigoRecuperacionEnviado(false);
@@ -301,27 +258,39 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   };
 
   return (
-    <section className="px-4 py-10 sm:px-6 sm:py-16">
-      <div className={`mx-auto w-full ${modoRegistro || esperandoCodigo ? 'max-w-xl' : 'max-w-md'}`}>
-        <div className="panel p-5 sm:p-8">
-          <div className={`mb-7 ${esperandoCodigo || modoRecuperacion ? 'text-center' : ''}`}>
-            {(esperandoCodigo || modoRecuperacion) && (
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-700">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-6 w-6">
-                  <path d="M3.75 6.75 12 13l8.25-6.25M5.25 5.25h13.5A1.5 1.5 0 0 1 20.25 6.75v10.5a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5V6.75a1.5 1.5 0 0 1 1.5-1.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-            )}
-            <h1 className="titulo text-2xl sm:text-3xl">
+    <section className="grid lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-2">
+      <div className="relative flex items-center overflow-hidden bg-neutral-950">
+        <CueroConLogo encuadre="12 170 1146 470" className="block aspect-[1146/470] w-full lg:hidden" />
+        <div className="relative hidden w-full lg:block">
+          <CueroConLogo encuadre="12 0 1146 825" className="block aspect-[1146/825] w-full" />
+          <div className="absolute inset-x-0 top-0 h-1/4 bg-linear-to-b from-neutral-950 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-1/4 bg-linear-to-t from-neutral-950 to-transparent" />
+        </div>
+      </div>
+
+      <div className="flex items-center justify-center px-5 py-10 sm:px-8 sm:py-16">
+        <div className="w-full max-w-md">
+          {!esperandoCodigo && !modoRecuperacion && (
+            <div role="group" aria-label="Acceso" className="solapas mb-10">
+              <button type="button" aria-pressed={!modoRegistro} onClick={() => cambiarModo(false)} className="opcion">
+                Ingresar
+              </button>
+              <button type="button" aria-pressed={modoRegistro} onClick={() => cambiarModo(true)} className="opcion">
+                Crear cuenta
+              </button>
+            </div>
+          )}
+          <div className="mb-8 text-center">
+            <h1 className="titulo text-3xl">
               {esperandoCodigo
                 ? 'Revisá tu correo'
                 : modoRecuperacion
                   ? codigoRecuperacionValidado
                     ? 'Elegí una contraseña nueva'
                     : codigoRecuperacionEnviado ? 'Confirmá el código' : 'Recuperar contraseña'
-                  : modoRegistro ? 'Crear cuenta' : 'Iniciar sesión'}
+                  : modoRegistro ? 'Sumate a Coraggioso' : 'Hola de nuevo'}
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+            <p className="mx-auto mt-3 max-w-sm leading-relaxed text-neutral-600">
               {esperandoCodigo
                 ? 'Te enviamos un código para confirmar tu cuenta.'
                 : modoRecuperacion
@@ -338,16 +307,9 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
 
           {esperandoCodigo ? (
             <form onSubmit={handleVerificarCodigo} className="space-y-6">
-              {mensaje && (
-                <div role="status" className="flex items-start gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm leading-relaxed text-neutral-700">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="mt-0.5 h-5 w-5 shrink-0 text-neutral-600">
-                    <path d="m4.5 7.5 7.5 5.25 7.5-5.25M6 5.25h12A1.5 1.5 0 0 1 19.5 6.75v10.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V6.75A1.5 1.5 0 0 1 6 5.25Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <p>{mensaje}</p>
-                </div>
-              )}
+              {mensaje && <p role="status" className="aviso text-center">{mensaje}</p>}
               <div>
-                <label htmlFor="codigo-otp" className="mb-3 block text-center text-sm font-semibold text-neutral-800">
+                <label htmlFor="codigo-otp" className="etiqueta text-center">
                   Código del correo
                 </label>
                 <input
@@ -372,30 +334,22 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
               >
                 {cargando ? 'Verificando...' : 'Verificar y entrar'}
               </button>
-              <div className="border-t border-neutral-200 pt-4 text-center">
-                <p className="text-sm text-neutral-600">¿No encontrás el correo?</p>
-                <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    disabled={cargando}
-                    onClick={handleReenviarCodigo}
-                    className="min-h-10 rounded-lg px-3 text-sm font-semibold text-neutral-900 transition hover:bg-neutral-100 disabled:opacity-50"
-                  >
+              <div>
+                <p className="mb-3 text-center text-sm text-neutral-600">¿No encontrás el correo?</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <button type="button" disabled={cargando} onClick={handleReenviarCodigo} className="btn btn-secundario px-2">
                     {cargando ? 'Enviando...' : 'Reenviar código'}
                   </button>
-                  <span aria-hidden="true" className="text-neutral-300">·</span>
                   <button
                     type="button"
                     onClick={() => {
                       setEsperandoCodigo(false);
-                      setModoRegistro(true);
                       setCodigoOtp('');
-                      setError(null);
-                      setMensaje(null);
+                      cambiarModo(true);
                     }}
-                    className="min-h-10 rounded-lg px-3 text-sm text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
+                    className="btn btn-secundario px-2"
                   >
-                    Volver al registro
+                    Volver
                   </button>
                 </div>
               </div>
@@ -411,21 +365,8 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
               }
               className="space-y-5"
             >
-              {mensaje && <p role="status" className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm leading-relaxed text-neutral-700">{mensaje}</p>}
-              {codigoRecuperacionEnviado && (
-                <ol aria-label="Pasos para recuperar la contraseña" className="grid grid-cols-2 gap-2">
-                  {[{ label: 'Confirmar código', activo: !codigoRecuperacionValidado }, { label: 'Nueva contraseña', activo: codigoRecuperacionValidado }].map((paso, index) => (
-                    <li key={paso.label} className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border px-2 text-center text-xs font-medium sm:text-sm ${
-                      paso.activo ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-200 bg-neutral-50 text-neutral-600'
-                    }`}>
-                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${
-                        paso.activo ? 'bg-white/15' : 'bg-neutral-200 text-neutral-600'
-                      }`}>{index + 1}</span>
-                      {paso.label}
-                    </li>
-                  ))}
-                </ol>
-              )}
+              {mensaje && <p role="status" className="aviso text-center">{mensaje}</p>}
+              {codigoRecuperacionEnviado && <PasosClave paso={codigoRecuperacionValidado ? 2 : 1} />}
               <div>
                 <label htmlFor="email-recuperacion" className="etiqueta">Correo electrónico</label>
                 <input
@@ -485,14 +426,14 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                       ? 'Guardar nueva contraseña'
                       : 'Confirmar código'}
               </button>
-              <div className="border-t border-neutral-200 pt-4 text-center">
+              <div className="grid auto-cols-fr grid-flow-col gap-3">
                 {codigoRecuperacionEnviado && !codigoRecuperacionValidado && (
-                  <button type="button" disabled={cargando} onClick={solicitarCodigoRecuperacion} className="min-h-10 rounded-lg px-3 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 disabled:opacity-50">
+                  <button type="button" disabled={cargando} onClick={solicitarCodigoRecuperacion} className="btn btn-secundario px-2">
                     Reenviar código
                   </button>
                 )}
-                <button type="button" disabled={cargando} onClick={volverAInicioSesion} className="min-h-10 rounded-lg px-3 text-sm text-neutral-600 hover:bg-neutral-100 disabled:opacity-50">
-                  Volver a iniciar sesión
+                <button type="button" disabled={cargando} onClick={volverAInicioSesion} className="btn btn-secundario px-2">
+                  Volver
                 </button>
               </div>
             </form>
@@ -535,85 +476,13 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                 )}
                 {modoRegistro && (
                   <div>
-                    <label id="genero-label" className="etiqueta">
-                      Género <span className="text-red-700">*</span>
-                    </label>
-                    <div
-                      className="relative"
-                      onBlur={(event) => {
-                        const siguienteElemento = event.relatedTarget;
-                        if (!(siguienteElemento instanceof Node) || !event.currentTarget.contains(siguienteElemento)) {
-                          setGeneroAbierto(false);
-                        }
-                      }}
-                    >
-                      <button
-                        ref={botonGeneroRef}
-                        id="genero"
-                        type="button"
-                        aria-labelledby="genero-label"
-                        aria-haspopup="listbox"
-                        aria-expanded={generoAbierto}
-                        aria-controls={generoAbierto ? 'genero-opciones' : undefined}
-                        aria-required="true"
-                        onClick={() => (generoAbierto ? setGeneroAbierto(false) : abrirSelectorGenero())}
-                        onKeyDown={(event) => {
-                          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                            event.preventDefault();
-                            abrirSelectorGenero();
-                          }
-                        }}
-                        className={`relative flex h-12 w-full items-center rounded-[0.625rem] border bg-white pl-3.5 pr-10 text-left text-base transition focus:outline-none focus:ring-4 ${
-                          generoAbierto
-                            ? 'border-neutral-950 ring-neutral-100'
-                            : 'border-neutral-300 hover:border-neutral-500 focus:border-neutral-950 focus:ring-neutral-100'
-                        }`}
-                      >
-                        <span className={genero ? 'text-neutral-950' : 'text-neutral-500'}>
-                          {opcionesGenero.find((opcion) => opcion.value === genero)?.label ?? 'Elegí una opción'}
-                        </span>
-                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={`absolute right-4 h-4 w-4 text-neutral-600 transition-transform ${generoAbierto ? 'rotate-180' : ''}`}>
-                          <path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </button>
-                      {generoAbierto && (
-                        <ul
-                          id="genero-opciones"
-                          role="listbox"
-                          aria-labelledby="genero-label"
-                          className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-20 space-y-1 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-xl shadow-neutral-900/10"
-                        >
-                          {opcionesGenero.map((opcion, indice) => (
-                            <li key={opcion.value} role="presentation">
-                              <button
-                                ref={(elemento) => {
-                                  opcionesGeneroRef.current[indice] = elemento;
-                                }}
-                                type="button"
-                                role="option"
-                                aria-selected={genero === opcion.value}
-                                tabIndex={opcionGeneroActiva === indice ? 0 : -1}
-                                onFocus={() => setOpcionGeneroActiva(indice)}
-                                onKeyDown={(event) => manejarTeclaOpcionGenero(event, indice)}
-                                onClick={() => elegirGenero(opcion.value)}
-                                className={`relative flex min-h-11 w-full items-center rounded-lg pl-3 pr-10 text-left text-sm transition ${
-                                  genero === opcion.value
-                                    ? 'bg-neutral-100 font-semibold text-neutral-950'
-                                    : 'text-neutral-700 hover:bg-neutral-50 focus:bg-neutral-50'
-                                }`}
-                              >
-                                {opcion.label}
-                                {genero === opcion.value && (
-                                  <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="absolute right-3 h-4 w-4 text-neutral-900">
-                                    <path d="m4.5 10 3.5 3.5 7.5-7.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-                                  </svg>
-                                )}
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
+                    <label htmlFor="genero" className="etiqueta">Género</label>
+                    <select id="genero" required value={genero} onChange={(e) => setGenero(e.target.value)} className="campo">
+                      <option value="" disabled>Elegí una opción</option>
+                      {opcionesGenero.map((opcion) => (
+                        <option key={opcion}>{opcion}</option>
+                      ))}
+                    </select>
                   </div>
                 )}
                 <div>
@@ -631,7 +500,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                     className="campo"
                   />
                 </div>
-                <div className={modoRegistro ? 'grid gap-4 sm:grid-cols-2' : ''}>
+                <div className="grid gap-4 sm:gap-5">
                   <div>
                     <label htmlFor="password" className="etiqueta">
                       Contraseña
@@ -653,7 +522,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                         aria-label={mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                         aria-controls="password"
                         onClick={() => setMostrarPassword((actual) => !actual)}
-                        className="absolute inset-y-0 right-2 my-auto min-h-10 rounded-lg px-2.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
+                        className="absolute inset-y-0 right-0 w-20 text-sm underline underline-offset-4 hover:decoration-2"
                       >
                         {mostrarPassword ? 'Ocultar' : 'Ver'}
                       </button>
@@ -681,7 +550,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                           aria-label={mostrarConfirmarPassword ? 'Ocultar confirmación de contraseña' : 'Mostrar confirmación de contraseña'}
                           aria-controls="confirmar-password"
                           onClick={() => setMostrarConfirmarPassword((actual) => !actual)}
-                          className="absolute inset-y-0 right-2 my-auto min-h-10 rounded-lg px-2.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
+                          className="absolute inset-y-0 right-0 w-20 text-sm underline underline-offset-4 hover:decoration-2"
                         >
                           {mostrarConfirmarPassword ? 'Ocultar' : 'Ver'}
                         </button>
@@ -701,33 +570,11 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                 </button>
               </form>
 
-              <div className="mt-6 border-t border-neutral-200 pt-5 text-center">
-                {!modoRegistro && (
-                  <button
-                    type="button"
-                    onClick={abrirRecuperacion}
-                    className="mb-3 min-h-10 px-3 text-sm font-semibold text-neutral-700 underline underline-offset-4 hover:text-neutral-950"
-                  >
-                    Olvidé mi contraseña
-                  </button>
-                )}
-                <p className="text-sm text-neutral-600">
-                  {modoRegistro ? '¿Ya tenés cuenta?' : '¿Todavía no tenés cuenta?'}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setModoRegistro((prev) => !prev);
-                    setPassword('');
-                    setConfirmarPassword('');
-                    setError(null);
-                    setMensaje(null);
-                  }}
-                  className="mt-1 min-h-11 px-3 text-sm font-semibold text-neutral-950 underline underline-offset-4 hover:text-neutral-600"
-                >
-                  {modoRegistro ? 'Iniciá sesión' : 'Crear una cuenta'}
+              {!modoRegistro && (
+                <button type="button" onClick={abrirRecuperacion} className="enlace mt-4 w-full">
+                  Olvidé mi contraseña
                 </button>
-              </div>
+              )}
             </>
           )}
         </div>
