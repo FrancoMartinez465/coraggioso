@@ -3,6 +3,7 @@ import type { Producto } from '../lib/supabase';
 import { useCart } from '../context/CartContext';
 import { formatPrice } from '../lib/formatPrice';
 import { esTalleUnico } from '../lib/pedidos';
+import { crearLinkWhatsapp } from '../lib/whatsapp';
 import { Cantidad } from './Cantidad';
 import { Dialogo } from './Dialogo';
 import { IconoCerrar, IconoTilde } from './Iconos';
@@ -22,6 +23,7 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
   );
   const [cantidadElegida, setCantidadElegida] = useState(1);
   const [agregado, setAgregado] = useState(false);
+  const [linkCopiado, setLinkCopiado] = useState(false);
 
   const variante = variantes.find((v) => v.id === varianteId) ?? variantes[0];
   const delColor = variantes.filter((v) => v.color === variante?.color);
@@ -50,6 +52,22 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
     addItem(producto, variante, cantidad);
     setCantidadElegida(1);
     setAgregado(true);
+  };
+
+  const url = `${window.location.origin}${window.location.pathname}#/producto/${encodeURIComponent(producto.id)}`;
+  const linkConsulta = crearLinkWhatsapp(`Hola, quiero consultar por ${producto.nombre}: ${url}`);
+
+  const compartir = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${producto.nombre} — Coraggioso`, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setLinkCopiado(true);
+      }
+    } catch {
+      // La persona cerró el menú de compartir o el navegador no lo permite.
+    }
   };
 
   return (
@@ -125,6 +143,17 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
               </div>
             </div>
           )}
+
+          <div className="flex flex-wrap gap-x-6 text-sm font-medium">
+            {linkConsulta && (
+              <a href={linkConsulta} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-neutral-600">
+                Consultar por WhatsApp
+              </a>
+            )}
+            <button type="button" onClick={() => void compartir()} className="min-h-11 underline underline-offset-4 hover:text-neutral-600">
+              {linkCopiado ? 'Link copiado' : 'Compartir'}
+            </button>
+          </div>
 
           <div className="sticky bottom-0 -mx-5 -mb-5 mt-auto space-y-3 border-t border-neutral-200 bg-white px-5 py-4 sm:static sm:m-0 sm:mt-auto sm:border-0 sm:p-0">
             {(variante?.stock ?? 0) > 0 && (variante?.stock ?? 0) <= 3 && (

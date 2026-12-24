@@ -25,7 +25,11 @@ export function referenciaPedido(id: string): string {
 }
 
 export function formatFecha(fecha: string): string {
-  return new Date(fecha).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
+  return new Date(fecha).toLocaleString('es-AR', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    hourCycle: 'h23',
+  });
 }
 
 /** Los productos sin variantes se guardan como "ÚNICO": ese dato no le sirve a quien compra. */

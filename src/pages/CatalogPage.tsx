@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CATEGORIAS_PRODUCTO, supabase, type CategoriaProducto, type Producto } from '../lib/supabase';
-import { abrirProducto, cerrarProducto } from '../hooks/useRuta';
+import { CATEGORIAS_PRODUCTO, supabase, type Producto } from '../lib/supabase';
+import { normalizarTexto } from '../lib/texto';
+import { useAlVolver } from '../hooks/useAlVolver';
+import { abrirProducto, cerrarProducto, filtrarCategoria, type FiltroCategoria } from '../hooks/useRuta';
 import { ProductCard } from '../components/ProductCard';
 import { ProductDialog } from '../components/ProductDialog';
 import { IconoBuscar, IconoFlecha } from '../components/Iconos';
 import logoCoraggioso from '../../logo.jpeg';
 import { subscribeToVariantStockChanges } from '../lib/stockRealtime';
-
-type FiltroCategoria = CategoriaProducto | 'todas' | 'sin_categoria';
 
 interface OpcionFiltroCategoria {
   id: FiltroCategoria;
@@ -17,20 +17,23 @@ interface OpcionFiltroCategoria {
 
 type Orden = 'recientes' | 'menor_precio' | 'mayor_precio';
 
-/** Ignora mayúsculas y tildes, para que "cordon" encuentre "Cordón". */
-const normalizar = (texto: string) =>
-  texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-
 const comparadores: Record<Orden, ((a: Producto, b: Producto) => number) | null> = {
   recientes: null,
   menor_precio: (a, b) => a.precio - b.precio,
   mayor_precio: (a, b) => b.precio - a.precio,
 };
 
-export function CatalogPage({ productoId }: { productoId: string | null }) {
+interface CatalogPageProps {
+  productoId: string | null;
+  categoria: FiltroCategoria;
+}
+
+export function CatalogPage({ productoId, categoria }: CatalogPageProps) {
   const [productos, setProductos] = useState<Producto[]>([]);
   const [busqueda, setBusqueda] = useState('');
-  const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<FiltroCategoria>('todas');
+  const [categoriaSeleccionada, setCategoriaSeleccionada] = useState(categoria);
+  // Con una ficha abierta se conserva el filtro que había detrás.
+  if (!productoId && categoria !== categoriaSeleccionada) setCategoriaSeleccionada(categoria);
   const [orden, setOrden] = useState<Orden>('recientes');
   const [intento, setIntento] = useState(0);
   const [cargando, setCargando] = useState(true);
@@ -40,7 +43,6 @@ export function CatalogPage({ productoId }: { productoId: string | null }) {
     let activo = true;
 
     async function cargarCatalogo() {
-      setCargando(true);
       const { data, error: err } = await supabase
         .from('productos')
         .select('id, nombre, categoria, descripcion, precio, imagen_url, activo, variantes(id, producto_id, talle, color, stock)')
@@ -50,6 +52,7 @@ export function CatalogPage({ productoId }: { productoId: string | null }) {
       if (!activo) return;
 
       if (err) {
+        // Si ya hay productos en pantalla, una actualización fallida no los reemplaza por un error.
         setError('No pudimos cargar el catálogo. Revisá tu conexión.');
       } else {
         setProductos((data as Producto[]) ?? []);
@@ -63,6 +66,9 @@ export function CatalogPage({ productoId }: { productoId: string | null }) {
       activo = false;
     };
   }, [intento]);
+
+  // El celular corta el tiempo real en segundo plano: al volver se actualizan precios y stock.
+  useAlVolver(() => setIntento((n) => n + 1));
 
   useEffect(() => {
     return subscribeToVariantStockChanges('catalogo-stock', (varianteId, stock) => {
@@ -80,13 +86,13 @@ export function CatalogPage({ productoId }: { productoId: string | null }) {
   }, []);
 
   const filtrados = useMemo(() => {
-    const q = normalizar(busqueda.trim());
+    const q = normalizarTexto(busqueda);
     const resultado = productos.filter((p) => {
       const coincideCategoria = categoriaSeleccionada === 'todas'
         || (categoriaSeleccionada === 'sin_categoria' ? !p.categoria : p.categoria === categoriaSeleccionada);
       const coincideBusqueda = !q
-        || normalizar(p.nombre).includes(q)
-        || normalizar(p.descripcion ?? '').includes(q);
+        || normalizarTexto(p.nombre).includes(q)
+        || normalizarTexto(p.descripcion ?? '').includes(q);
       return coincideCategoria && coincideBusqueda;
     });
     const comparar = comparadores[orden];
@@ -100,14 +106,14 @@ export function CatalogPage({ productoId }: { productoId: string | null }) {
         id: categoria,
         etiqueta: categoria,
         cantidad: productos.filter((producto) => producto.categoria === categoria).length,
-      })).filter((opcion) => opcion.cantidad > 0),
+      })).filter((opcion) => opcion.cantidad > 0 || opcion.id === categoriaSeleccionada),
     ];
     const sinCategoria = productos.filter((producto) => !producto.categoria).length;
     if (sinCategoria > 0) {
       opciones.push({ id: 'sin_categoria', etiqueta: 'Otros', cantidad: sinCategoria });
     }
     return opciones;
-  }, [productos]);
+  }, [productos, categoriaSeleccionada]);
 
   const productoAbierto = productoId
     ? productos.find((producto) => producto.id === productoId)
@@ -187,7 +193,7 @@ export function CatalogPage({ productoId }: { productoId: string | null }) {
               key={opcion.id}
               type="button"
               aria-pressed={categoriaSeleccionada === opcion.id}
-              onClick={() => setCategoriaSeleccionada(opcion.id)}
+              onClick={() => filtrarCategoria(opcion.id)}
               className="chip"
             >
               {opcion.etiqueta}
@@ -207,10 +213,13 @@ export function CatalogPage({ productoId }: { productoId: string | null }) {
               </div>
             ))}
           </div>
-        ) : error ? (
+        ) : error && productos.length === 0 ? (
           <div role="alert" className="py-16 text-center">
             <p className="text-neutral-700">{error}</p>
-            <button type="button" onClick={() => setIntento((n) => n + 1)} className="btn btn-secundario mt-5">
+            <button type="button" onClick={() => {
+                setCargando(true);
+                setIntento((n) => n + 1);
+              }} className="btn btn-secundario mt-5">
               Reintentar
             </button>
           </div>
@@ -219,14 +228,16 @@ export function CatalogPage({ productoId }: { productoId: string | null }) {
             <p className="text-neutral-700">
               {productos.length === 0
                 ? 'Todavía no hay productos publicados en la tienda.'
-                : 'No encontramos productos que coincidan con tu búsqueda.'}
+                : busqueda.trim()
+                  ? 'No encontramos productos que coincidan con tu búsqueda.'
+                  : 'Todavía no hay productos en esta categoría.'}
             </p>
             {hayFiltros && (
               <button
                 type="button"
                 onClick={() => {
                   setBusqueda('');
-                  setCategoriaSeleccionada('todas');
+                  filtrarCategoria('todas');
                 }}
                 className="btn btn-secundario mt-5"
               >
