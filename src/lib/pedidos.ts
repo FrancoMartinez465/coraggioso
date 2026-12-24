@@ -24,7 +24,7 @@ export function referenciaPedido(id: string): string {
   return `#${id.slice(0, 8)}`;
 }
 
-export function formatFecha(fecha: string): string {
+export function formatFecha(fecha: string | number): string {
   return new Date(fecha).toLocaleString('es-AR', {
     dateStyle: 'medium',
     timeStyle: 'short',

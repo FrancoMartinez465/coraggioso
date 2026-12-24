@@ -2,6 +2,7 @@ import { useCart } from '../context/CartContext';
 import { leerPedidoReciente } from '../lib/pedidoReciente';
 import { formatPrice } from '../lib/formatPrice';
 import { describirVariante } from '../lib/pedidos';
+import { MAX_UNIDADES_PEDIDO } from '../lib/reglasPedido';
 import { Cantidad } from './Cantidad';
 import { Dialogo } from './Dialogo';
 import { IconoCerrar } from './Iconos';
@@ -12,7 +13,7 @@ interface CartDrawerProps {
 }
 
 export function CartDrawer({ onCheckout, onVerCatalogo }: CartDrawerProps) {
-  const { items, totalItems, subtotal, hayStockInsuficiente, isOpen, closeCart, updateQty, removeItem } = useCart();
+  const { items, totalItems, subtotal, hayStockInsuficiente, superaLimite, unidadesRestantes, isOpen, closeCart, updateQty, removeItem } = useCart();
 
   if (!isOpen) return null;
 
@@ -73,6 +74,12 @@ export function CartDrawer({ onCheckout, onVerCatalogo }: CartDrawerProps) {
                   Cambió el stock de algún producto. Ajustá la cantidad o quitá los agotados para continuar.
                 </p>
               )}
+              {(superaLimite || unidadesRestantes === 0) && (
+                <p role="status" className="aviso aviso-atencion mt-4">
+                  El máximo es de {MAX_UNIDADES_PEDIDO} unidades por pedido.
+                  {superaLimite ? ' Quitá algunas para continuar.' : ' Si necesitás más, escribinos.'}
+                </p>
+              )}
               <ul className="divide-y divide-neutral-200">
                 {items.map((item) => (
                   <li key={item.key} className="flex gap-4 py-5">
@@ -100,7 +107,7 @@ export function CartDrawer({ onCheckout, onVerCatalogo }: CartDrawerProps) {
                         {item.variante.stock > 0 ? (
                           <Cantidad
                             valor={item.cantidad}
-                            max={item.variante.stock}
+                            max={Math.min(item.variante.stock, item.cantidad + unidadesRestantes)}
                             nombre={item.producto.nombre}
                             onChange={(cantidad) => updateQty(item.key, cantidad)}
                           />
@@ -127,7 +134,7 @@ export function CartDrawer({ onCheckout, onVerCatalogo }: CartDrawerProps) {
               </div>
               <button
                 type="button"
-                disabled={hayStockInsuficiente}
+                disabled={hayStockInsuficiente || superaLimite}
                 onClick={() => {
                   closeCart();
                   onCheckout();

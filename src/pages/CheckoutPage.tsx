@@ -6,8 +6,10 @@ import { PagoTransferencia } from '../components/PagoTransferencia';
 import { IconoFlecha, IconoTilde } from '../components/Iconos';
 import { transferenciaConfigurada } from '../lib/transferDetails';
 import { formatPrice } from '../lib/formatPrice';
-import { describirVariante, referenciaPedido } from '../lib/pedidos';
+import { describirVariante, formatFecha, referenciaPedido } from '../lib/pedidos';
 import { guardarPedidoReciente, leerPedidoReciente, type PedidoReciente } from '../lib/pedidoReciente';
+import { MAX_UNIDADES_PEDIDO, vencimientoTransferencia } from '../lib/reglasPedido';
+import { useAlVolver } from '../hooks/useAlVolver';
 import { crearLinkWhatsapp, whatsappConfigurado } from '../lib/whatsapp';
 
 interface CheckoutPageProps {
@@ -45,7 +47,7 @@ function esResultadoPedido(
 }
 
 export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
-  const { items, subtotal, totalItems, hayStockInsuficiente, clearCart, refreshCart, openCart } = useCart();
+  const { items, subtotal, totalItems, hayStockInsuficiente, superaLimite, clearCart, refreshCart, openCart } = useCart();
 
   const [nombre, setNombre] = useState(perfil?.nombre ?? '');
   const [telefono, setTelefono] = useState(perfil?.telefono ?? '');
@@ -65,6 +67,8 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pedido, setPedido] = useState<PedidoReciente | null>(leerPedidoReciente);
+  // Total que vio quien compra, si el precio cambió justo antes de confirmar.
+  const [totalAnterior, setTotalAnterior] = useState<number | null>(null);
 
   // Precio y stock pueden haber cambiado desde que se armó el carrito.
   useEffect(() => {
@@ -94,6 +98,14 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
     setPedido(nuevo);
     guardarPedidoReciente(nuevo);
   };
+
+  // Al volver del banco, un pedido vencido deja de mostrar los datos para transferir.
+  useAlVolver(() => {
+    if (pedido?.metodoPago === 'transferencia' && !pedido.transferenciaInformada
+      && vencimientoTransferencia(pedido.creado) <= Date.now()) {
+      registrarPedido(null);
+    }
+  }, 60_000);
 
   const limpiarVerificacionDireccion = () => {
     setDireccionSeleccionada(null);
@@ -166,6 +178,11 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
       ventanaWhatsApp?.close();
       return;
     }
+    if (superaLimite) {
+      setError(`El máximo es de ${MAX_UNIDADES_PEDIDO} unidades por pedido. Revisá tu carrito para continuar.`);
+      ventanaWhatsApp?.close();
+      return;
+    }
     if (!nombre.trim() || !telefono.trim()) {
       setError('Completá tu nombre y teléfono de contacto.');
       ventanaWhatsApp?.close();
@@ -191,6 +208,7 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
     pedidoEnProceso.current = true;
     setEnviando(true);
     setError(null);
+    setTotalAnterior(null);
 
     try {
       const { data, error: errPedido } = await supabase.rpc('crear_pedido_con_stock', {
@@ -204,14 +222,25 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
         p_items: items.map((item) => ({
           variante_id: item.variante.id,
           cantidad: item.cantidad,
+          precio: Number(item.producto.precio),
         })),
       });
 
       if (errPedido) {
+        if (errPedido.message.includes('PRECIO_CAMBIADO')) {
+          await refreshCart();
+          setTotalAnterior(subtotal);
+          pedidoEnProceso.current = false;
+          setEnviando(false);
+          ventanaWhatsApp?.close();
+          return;
+        }
         const stockAgotado = errPedido.message.includes('STOCK_INSUFICIENTE');
         if (stockAgotado) {
           setError('Se agotó el stock de uno de los productos. Revisá tu carrito para continuar.');
           void refreshCart();
+        } else if (errPedido.message.includes('LIMITE_UNIDADES')) {
+          setError(`El máximo es de ${MAX_UNIDADES_PEDIDO} unidades por pedido. Revisá tu carrito para continuar.`);
         } else {
           console.error('No se pudo crear el pedido con reserva de stock.', errPedido);
           setError(
@@ -276,6 +305,7 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
         metodoPago,
         whatsappUrl: linkWhatsapp,
         transferenciaInformada: false,
+        creado: Date.now(),
       });
       clearCart();
       setEnviando(false);
@@ -298,6 +328,8 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
     nombre,
     notas,
     refreshCart,
+    subtotal,
+    superaLimite,
     telefono,
     tipoEntrega,
   ]);
@@ -345,6 +377,12 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
             </p>
           </div>
 
+          {faltaTransferir && (
+            <p className="aviso aviso-atencion text-center">
+              Tenés hasta el <strong>{formatFecha(vencimientoTransferencia(pedido.creado))}</strong> para transferir y avisarnos.
+              Después, el pedido se cancela solo.
+            </p>
+          )}
           {faltaTransferir ? (
             <PagoTransferencia
               pedidoId={pedido.id}
@@ -546,17 +584,29 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
           </fieldset>
 
           <div className="space-y-4 py-6 sm:py-8">
-            {(error || hayStockInsuficiente) && (
+            {totalAnterior !== null && (
+              <div role="alert" className="aviso aviso-atencion text-center">
+                <p className="font-semibold">Cambió el precio mientras comprabas</p>
+                <p>
+                  {subtotal === totalAnterior
+                    ? 'No pudimos traer el precio nuevo. Revisá tu conexión y recargá la página.'
+                    : <>El total pasó de {formatPrice(totalAnterior)} a <strong>{formatPrice(subtotal)}</strong>. Si estás de acuerdo, confirmá de nuevo.</>}
+                </p>
+              </div>
+            )}
+            {(error || hayStockInsuficiente || superaLimite) && (
               <div role="alert" className="aviso aviso-error">
-                {error ?? 'Cambió el stock de algún producto. Revisá tu carrito para continuar.'}
-                {hayStockInsuficiente && (
+                {error ?? (hayStockInsuficiente
+                  ? 'Cambió el stock de algún producto. Revisá tu carrito para continuar.'
+                  : `El máximo es de ${MAX_UNIDADES_PEDIDO} unidades por pedido. Revisá tu carrito para continuar.`)}
+                {(hayStockInsuficiente || superaLimite) && (
                   <button type="button" onClick={openCart} className="mt-1 block min-h-11 font-semibold underline underline-offset-4">
                     Revisar carrito
                   </button>
                 )}
               </div>
             )}
-            <button type="submit" disabled={enviando || hayStockInsuficiente} className="btn btn-primario w-full">
+            <button type="submit" disabled={enviando || hayStockInsuficiente || superaLimite} className="btn btn-primario w-full">
               {enviando
                 ? 'Creando pedido...'
                 : metodoPago === 'transferencia'

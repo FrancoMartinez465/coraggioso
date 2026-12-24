@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { supabase, type Producto, type Variante } from '../lib/supabase';
+import { MAX_UNIDADES_PEDIDO } from '../lib/reglasPedido';
 import { subscribeToVariantStockChanges } from '../lib/stockRealtime';
 
 export interface CartItem {
@@ -22,6 +23,9 @@ interface CartContextType {
   totalItems: number;
   subtotal: number;
   hayStockInsuficiente: boolean;
+  superaLimite: boolean;
+  /** Unidades que todavía se pueden sumar sin pasar el máximo por pedido. */
+  unidadesRestantes: number;
   isOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
@@ -56,6 +60,8 @@ function leerCarrito(): CartItem[] {
     return [];
   }
 }
+
+const contarUnidades = (items: CartItem[]) => items.reduce((total, item) => total + item.cantidad, 0);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(leerCarrito);
@@ -119,14 +125,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const key = `${producto.id}:${variante.id}`;
 
     setItems((prev) => {
+      const permitidas = Math.min(cantidad, MAX_UNIDADES_PEDIDO - contarUnidades(prev));
+      if (permitidas <= 0) return prev;
       const existing = prev.find((i) => i.key === key);
       if (existing) {
-        const nextQty = Math.min(existing.cantidad + cantidad, variante.stock);
+        const nextQty = Math.min(existing.cantidad + permitidas, variante.stock);
         return prev.map((i) =>
           i.key === key ? { ...i, cantidad: nextQty, producto, variante } : i
         );
       }
-      return [...prev, { key, producto, variante, cantidad: Math.min(cantidad, variante.stock) }];
+      return [...prev, { key, producto, variante, cantidad: Math.min(permitidas, variante.stock) }];
     });
   };
 
@@ -140,9 +148,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return;
     }
     setItems((prev) =>
-      prev.map((i) =>
-        i.key === key ? { ...i, cantidad: Math.min(cantidad, Math.max(1, i.variante.stock)) } : i
-      )
+      prev.map((i) => {
+        if (i.key !== key) return i;
+        const restantes = Math.max(0, MAX_UNIDADES_PEDIDO - contarUnidades(prev));
+        return { ...i, cantidad: Math.min(cantidad, Math.max(1, i.variante.stock), i.cantidad + restantes) };
+      })
     );
   };
 
@@ -154,7 +164,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
   const closeCart = useCallback(() => setIsOpen(false), []);
 
-  const totalItems = items.reduce((acc, item) => acc + item.cantidad, 0);
+  const totalItems = contarUnidades(items);
+  const superaLimite = totalItems > MAX_UNIDADES_PEDIDO;
+  const unidadesRestantes = Math.max(0, MAX_UNIDADES_PEDIDO - totalItems);
   const subtotal = items.reduce((acc, item) => acc + item.producto.precio * item.cantidad, 0);
   const hayStockInsuficiente = items.some((item) => item.cantidad > item.variante.stock);
 
@@ -165,6 +177,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         totalItems,
         subtotal,
         hayStockInsuficiente,
+        superaLimite,
+        unidadesRestantes,
         isOpen,
         openCart,
         closeCart,

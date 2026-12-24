@@ -7,6 +7,7 @@ import {
   formatFecha,
   referenciaPedido,
 } from '../lib/pedidos';
+import { vencimientoTransferencia } from '../lib/reglasPedido';
 import { crearLinkWhatsappCliente } from '../lib/whatsapp';
 
 export interface PedidoAdmin {
@@ -35,6 +36,10 @@ const DIA_MS = 24 * 60 * 60 * 1000;
 function avisoTransferencia(pedido: PedidoAdmin, ahora: number): string {
   if (pedido.transferencia_informada_at) {
     return `Transferencia informada el ${formatFecha(pedido.transferencia_informada_at)}. Verificá el monto, la fecha y la referencia en Bancor antes de marcar como pagado.`;
+  }
+  const vence = vencimientoTransferencia(pedido.created_at);
+  if (vence > ahora) {
+    return `El cliente todavía no avisó que transfirió. Si no avisa, se cancela solo el ${formatFecha(vence)} y el stock vuelve a la venta. Si ves el dinero en Bancor, marcalo como pagado.`;
   }
   const dias = Math.floor((ahora - new Date(pedido.created_at).getTime()) / DIA_MS);
   if (dias >= 2) {
