@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase, type Perfil } from '../lib/supabase';
+import { prepararFoto } from '../lib/imagen';
 import { mensajeDeErrorAuth } from '../lib/authError';
 
 interface ProfilePageProps {
@@ -8,7 +9,6 @@ interface ProfilePageProps {
   onPasswordReset: () => void;
 }
 
-const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
 const codigoValido = (codigo: string) => codigo.length === 6 || codigo.length === 8;
 
 export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: ProfilePageProps) {
@@ -51,18 +51,6 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
       setPreviewUrl(null);
       return;
     }
-    if (file.type !== 'image/jpeg' || !/\.(jpe?g)$/i.test(file.name)) {
-      setArchivo(null);
-      setPreviewUrl(null);
-      setPerfilError('La foto debe estar en formato JPG o JPEG.');
-      return;
-    }
-    if (file.size > MAX_AVATAR_SIZE) {
-      setArchivo(null);
-      setPreviewUrl(null);
-      setPerfilError('La foto no puede pesar más de 2 MB.');
-      return;
-    }
     setArchivo(file);
     setPreviewUrl(URL.createObjectURL(file));
   };
@@ -85,10 +73,17 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
       let nuevoPath: string | undefined;
 
       if (archivo) {
+        let foto: Blob;
+        try {
+          foto = await prepararFoto(archivo, 512);
+        } catch (error) {
+          setPerfilError(error instanceof Error ? error.message : 'No pudimos preparar la foto.');
+          return;
+        }
         nuevoPath = `${perfil.id}/${crypto.randomUUID()}.jpg`;
         const { error: uploadError } = await supabase.storage
           .from('avatars')
-          .upload(nuevoPath, archivo, { contentType: 'image/jpeg', upsert: false });
+          .upload(nuevoPath, foto, { contentType: 'image/jpeg', upsert: false });
         if (uploadError) {
           setPerfilError(`No se pudo subir la foto: ${uploadError.message}`);
           return;
@@ -332,11 +327,11 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
               <input
                 id="foto-perfil"
                 type="file"
-                accept=".jpg,.jpeg,image/jpeg"
+                accept="image/*"
                 onChange={(event) => seleccionarFoto(event.target.files?.[0] ?? null)}
                 className="campo text-sm file:mr-3 file:rounded-full file:border-0 file:bg-neutral-200 file:px-3 file:py-1.5 file:font-medium"
               />
-              <p className="mt-1.5 text-xs text-neutral-600">Formato JPG/JPEG · máximo 2 MB.</p>
+              <p className="mt-1.5 text-xs text-neutral-600">Podés usar cualquier foto; la ajustamos al subirla.</p>
             </div>
           </div>
           <div>

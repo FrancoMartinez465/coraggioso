@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Perfil } from '../lib/supabase';
 import { useCart } from '../context/CartContext';
-import type { RutaApp } from '../hooks/useRuta';
+import { verCategoria, type RutaApp } from '../hooks/useRuta';
 import { IconoBolsa, IconoCuenta, IconoFlecha } from './Iconos';
 import { Logotipo } from './Logo';
 
@@ -70,6 +70,16 @@ export function Navbar({ rutaActual, onNavigate, perfil, onLogout }: NavbarProps
         >
           <Logotipo className="h-[18px] translate-y-[3px] sm:h-[22px]" />
         </button>
+
+        <nav aria-label="Principal" className="ml-6 mr-auto hidden md:block">
+          <button
+            type="button"
+            onClick={() => verCategoria(null)}
+            className="min-h-11 rounded-full px-4 text-sm font-medium hover:bg-white/10 focus-visible:outline-white"
+          >
+            Colección
+          </button>
+        </nav>
 
         <div className="-mr-2 flex items-center gap-1 sm:gap-2">
           {perfil ? (

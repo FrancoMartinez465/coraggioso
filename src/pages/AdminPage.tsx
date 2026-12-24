@@ -1,36 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CATEGORIAS_PRODUCTO, supabase, type CategoriaProducto, type EstadoPedido, type Producto, type Variante } from '../lib/supabase';
-import { formatPrice } from '../lib/formatPrice';
-import {
-  describirVariante,
-  estadoPedidoVisual,
-  etiquetaPedido,
-  formatFecha,
-  referenciaPedido,
-} from '../lib/pedidos';
+import { prepararFoto } from '../lib/imagen';
+import { referenciaPedido } from '../lib/pedidos';
+import { normalizarTexto } from '../lib/texto';
+import { useAlVolver } from '../hooks/useAlVolver';
+import { AdminPedido, type PedidoAdmin } from '../components/AdminPedido';
+import { IconoBuscar, IconoCerrar } from '../components/Iconos';
 import { subscribeToVariantStockChanges } from '../lib/stockRealtime';
 import { AdminProducto } from '../components/AdminProducto';
 
-interface PedidoAdmin {
-  id: string;
-  cliente_nombre: string;
-  cliente_telefono: string;
-  metodo_pago: string;
-  tipo_entrega: string;
-  direccion_envio: string | null;
-  notas: string | null;
-  total: number;
-  estado: EstadoPedido;
-  created_at: string;
-  transferencia_informada_at: string | null;
-  pedido_items: {
-    id: string;
-    nombre_producto: string;
-    talle: string;
-    color: string;
-    cantidad: number;
-  }[];
-}
+// Cada foto tiene un nombre único: el navegador puede guardarla un año sin volver a pedirla.
+const opcionesFoto = { contentType: 'image/jpeg', cacheControl: '31536000' };
 
 export function AdminPage() {
   const [tab, setTab] = useState<'pedidos' | 'productos'>('pedidos');
@@ -53,6 +33,19 @@ export function AdminPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [ultimaCarga, setUltimaCarga] = useState(() => Date.now());
+  const [busquedaPedido, setBusquedaPedido] = useState('');
+  const [busquedaProducto, setBusquedaProducto] = useState('');
+  const [pedidoGuardando, setPedidoGuardando] = useState<string | null>(null);
+  // En celular el formulario arranca cerrado, para llegar directo a la lista.
+  const [formAbierto, setFormAbierto] = useState(false);
+  const [fotoPreview, setFotoPreview] = useState<string | null>(null);
+
+  const elegirArchivo = (nuevo: File | null) => {
+    if (fotoPreview) URL.revokeObjectURL(fotoPreview);
+    setArchivo(nuevo);
+    setFotoPreview(nuevo ? URL.createObjectURL(nuevo) : null);
+  };
   const filtrosPedido: { id: 'todos' | EstadoPedido; etiqueta: string }[] = [
     { id: 'todos', etiqueta: 'Todos' },
     { id: 'pendiente', etiqueta: 'Pendientes' },
@@ -61,9 +54,17 @@ export function AdminPage() {
     { id: 'entregado', etiqueta: 'Entregados' },
     { id: 'cancelado', etiqueta: 'Cancelados' },
   ];
-  const pedidosFiltrados = filtroEstado === 'todos'
-    ? pedidos
-    : pedidos.filter((pedido) => pedido.estado === filtroEstado);
+  const textoPedido = normalizarTexto(busquedaPedido);
+  const pedidosFiltrados = pedidos.filter((pedido) =>
+    (filtroEstado === 'todos' || pedido.estado === filtroEstado)
+    && normalizarTexto(
+      `${pedido.cliente_nombre} ${pedido.cliente_telefono} ${referenciaPedido(pedido.id)}`
+    ).includes(textoPedido)
+  );
+  const textoProducto = normalizarTexto(busquedaProducto);
+  const productosFiltrados = productos.filter((producto) =>
+    normalizarTexto(`${producto.nombre} ${producto.categoria ?? ''}`).includes(textoProducto)
+  );
 
   const limpiarFormulario = () => {
     setEditingProductId(null);
@@ -74,7 +75,7 @@ export function AdminPage() {
     setTalle('');
     setColor('');
     setStock('');
-    setArchivo(null);
+    elegirArchivo(null);
     if (archivoRef.current) archivoRef.current.value = '';
   };
 
@@ -84,11 +85,12 @@ export function AdminPage() {
     setCategoria(producto.categoria ?? '');
     setDescripcion(producto.descripcion ?? '');
     setPrecio(String(producto.precio));
-    setArchivo(null);
+    elegirArchivo(null);
     if (archivoRef.current) archivoRef.current.value = '';
     setError(null);
     setMsg(null);
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setFormAbierto(true);
+    window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
   };
 
   const cargarTodo = async (estaActivo: () => boolean = () => true) => {
@@ -109,8 +111,12 @@ export function AdminPage() {
     if (errPedidos || errProductos) {
       setError('No pudimos cargar toda la información. Revisá tu conexión y tocá Actualizar.');
     }
+    setUltimaCarga(Date.now());
     setCargando(false);
   };
+
+  // Los pedidos nuevos aparecen solos, sin tener que recargar.
+  useAlVolver(() => void cargarTodo(), 60_000);
 
   useEffect(() => {
     let activo = true;
@@ -170,10 +176,10 @@ export function AdminPage() {
     setError(null);
 
     try {
-      const ext = archivo.name.split('.').pop() || 'jpg';
-      const filePath = `${crypto.randomUUID()}.${ext}`;
+      const foto = await prepararFoto(archivo, 1600);
+      const filePath = `${crypto.randomUUID()}.jpg`;
 
-      const { error: upErr } = await supabase.storage.from('prendas').upload(filePath, archivo);
+      const { error: upErr } = await supabase.storage.from('prendas').upload(filePath, foto, opcionesFoto);
       if (upErr) {
         setError(`No se pudo subir la foto: ${upErr.message}`);
         return;
@@ -235,10 +241,11 @@ export function AdminPage() {
       }
 
       limpiarFormulario();
+      setFormAbierto(false);
       setMsg('Producto publicado correctamente.');
       void cargarTodo();
-    } catch {
-      setError('Ocurrió un error al publicar el producto. Revisá la conexión e intentá nuevamente.');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Ocurrió un error al publicar el producto. Revisá la conexión e intentá nuevamente.');
     } finally {
       setGuardando(false);
     }
@@ -277,11 +284,11 @@ export function AdminPage() {
       let nuevoArchivoPath: string | undefined;
 
       if (archivo) {
-        const ext = archivo.name.split('.').pop() || 'jpg';
-        nuevoArchivoPath = `${crypto.randomUUID()}.${ext}`;
+        const foto = await prepararFoto(archivo, 1600);
+        nuevoArchivoPath = `${crypto.randomUUID()}.jpg`;
         const { error: upErr } = await supabase.storage
           .from('prendas')
-          .upload(nuevoArchivoPath, archivo);
+          .upload(nuevoArchivoPath, foto, opcionesFoto);
         if (upErr) {
           setError(`No se pudo subir la foto: ${upErr.message}`);
           return;
@@ -331,10 +338,11 @@ export function AdminPage() {
       }
 
       limpiarFormulario();
+      setFormAbierto(false);
       setMsg(`Producto actualizado correctamente.${avisoLimpieza ?? ''}`);
       void cargarTodo();
-    } catch {
-      setError('Ocurrió un error al actualizar el producto. Revisá la conexión e intentá nuevamente.');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Ocurrió un error al actualizar el producto. Revisá la conexión e intentá nuevamente.');
     } finally {
       setGuardando(false);
     }
@@ -346,7 +354,17 @@ export function AdminPage() {
       !window.confirm('¿Cancelar este pedido? Las unidades reservadas vuelven al stock.')
     ) return;
     setError(null);
-    const { error: errorActualizacion } = await supabase.from('pedidos').update({ estado }).eq('id', id);
+    setPedidoGuardando(id);
+    const { data, error: errorActualizacion } = await supabase
+      .from('pedidos')
+      .update({ estado })
+      .eq('id', id)
+      .select('id');
+    setPedidoGuardando(null);
+    if (!errorActualizacion && data.length === 0) {
+      setError('No se pudo actualizar el pedido: Supabase no confirmó el cambio.');
+      return;
+    }
     if (errorActualizacion) {
       setError(
         errorActualizacion.message.includes('STOCK_INSUFICIENTE')
@@ -442,12 +460,29 @@ export function AdminPage() {
         )}
       </div>
 
-      {error && <p role="alert" className="aviso aviso-error">{error}</p>}
+      {/* Fijo abajo: la acción puede estar lejos del principio de la página. */}
+      {(error || msg) && (
+        <div className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-lg items-start gap-2 rounded-xl bg-neutral-950 py-1.5 pl-4 pr-1.5 text-sm leading-relaxed text-white shadow-xl">
+          <p role={error ? 'alert' : 'status'} className="flex-1 py-2.5">{error ?? msg}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setMsg(null);
+            }}
+            aria-label="Cerrar aviso"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10 focus-visible:outline-white"
+          >
+            <IconoCerrar className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {cargando ? (
         <p role="status" className="py-16 text-center text-neutral-600">Cargando...</p>
       ) : tab === 'pedidos' ? (
         <div className="space-y-4">
+          <Buscador etiqueta="Buscar pedidos por nombre, teléfono o número" valor={busquedaPedido} onChange={setBusquedaPedido} />
           <div role="group" aria-label="Filtrar pedidos por estado" className="sin-barra -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0">
             {filtrosPedido.map((filtro) => (
               <button
@@ -474,81 +509,31 @@ export function AdminPage() {
             </div>
           ) : pedidosFiltrados.length === 0 ? (
             <div className="panel px-6 py-12 text-center text-sm text-neutral-600">
-              No hay pedidos con estado “{filtrosPedido.find((filtro) => filtro.id === filtroEstado)?.etiqueta}”.
+              No hay pedidos que coincidan con el filtro o la búsqueda.
             </div>
           ) : (
-            pedidosFiltrados.map((p) => {
-              const estado = estadoPedidoVisual[p.estado];
-              return (
-                <article key={p.id} className="panel p-4 sm:p-6">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h2 className="font-semibold">{p.cliente_nombre}</h2>
-                      <a href={`tel:${p.cliente_telefono.replace(/[^\d+]/g, '')}`} className="inline-flex min-h-8 items-center text-sm underline underline-offset-4">
-                        {p.cliente_telefono}
-                      </a>
-                      <p className="text-sm text-neutral-600">
-                        {referenciaPedido(p.id)} · {formatFecha(p.created_at)}
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <span className={`inline-block rounded-full px-3 py-1.5 text-xs font-semibold ${estado.estilo}`}>
-                        {estado.etiqueta}
-                      </span>
-                      <p className="mt-2 text-lg font-semibold tabular-nums">{formatPrice(Number(p.total))}</p>
-                    </div>
-                  </div>
-
-                  {p.metodo_pago === 'transferencia' && p.estado === 'pendiente' && (
-                    <p className="aviso aviso-atencion mt-4">
-                      {p.transferencia_informada_at
-                        ? `Transferencia informada el ${formatFecha(p.transferencia_informada_at)}. Verificá el monto, la fecha y la referencia en Bancor antes de marcar como pagado.`
-                        : 'El cliente todavía no avisó que transfirió. Verificá en Bancor que el dinero esté acreditado antes de marcar como pagado.'}
-                    </p>
-                  )}
-
-                  <ul className="mt-4 divide-y divide-neutral-200 border-y border-neutral-200">
-                    {p.pedido_items.map((it) => (
-                      <li key={it.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                        <p>
-                          <span className="font-medium">{it.nombre_producto}</span>{' '}
-                          <span className="text-neutral-600">{describirVariante(it)}</span>
-                        </p>
-                        <span className="shrink-0 font-semibold tabular-nums">×{it.cantidad}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                    <div className="text-sm leading-relaxed text-neutral-700">
-                      <p>{etiquetaPedido(p.metodo_pago)}</p>
-                      <p>{etiquetaPedido(p.tipo_entrega)}{p.direccion_envio ? `: ${p.direccion_envio}` : ''}</p>
-                      {p.notas && <p>Nota: {p.notas}</p>}
-                    </div>
-                    <label className="shrink-0">
-                      <span className="etiqueta">Cambiar estado</span>
-                      <select
-                        value={p.estado}
-                        onChange={(e) => void cambiarEstadoPedido(p.id, e.target.value as EstadoPedido)}
-                        className="campo sm:w-48"
-                      >
-                        {(Object.keys(estadoPedidoVisual) as EstadoPedido[]).map((id) => (
-                          <option key={id} value={id}>{estadoPedidoVisual[id].etiqueta}</option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                </article>
-              );
-            })
+            pedidosFiltrados.map((pedido) => (
+              <AdminPedido
+                key={pedido.id}
+                pedido={pedido}
+                ahora={ultimaCarga}
+                guardando={pedidoGuardando === pedido.id}
+                onCambiarEstado={(estado) => void cambiarEstadoPedido(pedido.id, estado)}
+              />
+            ))
           )}
         </div>
       ) : (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[22rem_1fr]">
+          {!formAbierto && (
+            <button type="button" onClick={() => setFormAbierto(true)} className="btn btn-primario w-full lg:hidden">
+              Nuevo producto
+            </button>
+          )}
           <form
             ref={formRef}
             onSubmit={(e) => (editingProductId ? editarProducto(e) : crearProducto(e))}
-            className="panel scroll-mt-24 space-y-4 p-4 sm:p-6"
+            className={`panel scroll-mt-24 space-y-4 p-4 sm:p-6 lg:block ${formAbierto ? '' : 'hidden'}`}
           >
             <h2 className="text-lg font-semibold">{editingProductId ? 'Editar producto' : 'Nuevo producto'}</h2>
             <div>
@@ -597,9 +582,12 @@ export function AdminPage() {
                 type="file"
                 accept="image/*"
                 required={!editingProductId}
-                onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
+                onChange={(e) => elegirArchivo(e.target.files?.[0] ?? null)}
                 className="campo text-sm file:mr-3 file:rounded-full file:border-0 file:bg-neutral-200 file:px-3 file:py-1.5 file:font-medium"
               />
+              {fotoPreview && (
+                <img src={fotoPreview} alt="Vista previa de la foto" className="mt-3 aspect-[4/5] w-28 bg-neutral-100 object-cover" />
+              )}
             </div>
             <div>
               <label htmlFor="producto-precio" className="etiqueta">
@@ -690,7 +678,6 @@ export function AdminPage() {
                 Las variantes y el stock se manejan desde la lista de productos.
               </p>
             )}
-            {msg && <p role="status" className="aviso aviso-exito">{msg}</p>}
             <div className="flex gap-2">
               <button
                 type="submit"
@@ -699,12 +686,13 @@ export function AdminPage() {
               >
                 {guardando ? 'Guardando...' : editingProductId ? 'Guardar cambios' : 'Publicar producto'}
               </button>
-              {editingProductId && (
+              {(editingProductId || formAbierto) && (
                 <button
                   type="button"
                   disabled={guardando}
                   onClick={() => {
                     limpiarFormulario();
+                    setFormAbierto(false);
                     setError(null);
                     setMsg(null);
                   }}
@@ -717,12 +705,16 @@ export function AdminPage() {
           </form>
 
           <div className="space-y-3">
+            <Buscador etiqueta="Buscar productos por nombre o categoría" valor={busquedaProducto} onChange={setBusquedaProducto} />
+            {productos.length > 0 && productosFiltrados.length === 0 && (
+              <p className="panel px-6 py-12 text-center text-neutral-600">No hay productos que coincidan con la búsqueda.</p>
+            )}
             {productos.length === 0 && (
               <p className="panel px-6 py-12 text-center text-neutral-600">
                 Todavía no hay productos. Publicá el primero desde el formulario.
               </p>
             )}
-            {productos.map((producto) => (
+            {productosFiltrados.map((producto) => (
               <AdminProducto
                 key={producto.id}
                 producto={producto}
@@ -736,5 +728,21 @@ export function AdminPage() {
         </div>
       )}
     </section>
+  );
+}
+
+interface BuscadorProps {
+  etiqueta: string;
+  valor: string;
+  onChange: (valor: string) => void;
+}
+
+function Buscador({ etiqueta, valor, onChange }: BuscadorProps) {
+  return (
+    <label className="relative block">
+      <span className="sr-only">{etiqueta}</span>
+      <IconoBuscar className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" />
+      <input type="search" value={valor} onChange={(e) => onChange(e.target.value)} placeholder={etiqueta} className="campo truncate pl-11" />
+    </label>
   );
 }

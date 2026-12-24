@@ -3,6 +3,7 @@ import { supabase, type Perfil } from './lib/supabase';
 import { guardarPedidoReciente } from './lib/pedidoReciente';
 import { CartProvider } from './context/CartContext';
 import { navegar, useRuta, type RutaApp } from './hooks/useRuta';
+import { LimiteError } from './components/LimiteError';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { CartDrawer } from './components/CartDrawer';
@@ -54,14 +55,16 @@ function Aviso({ titulo, texto, children }: { titulo: string; texto: string; chi
 }
 
 export default function App() {
-  const { ruta, productoId } = useRuta();
+  const { ruta, productoId, categoria } = useRuta();
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [sesionLista, setSesionLista] = useState(false);
   const rutaAnterior = useRef(ruta);
+  const volverTrasIngresar = useRef<RutaApp>('catalogo');
 
   useEffect(() => {
     document.title = titulos[ruta];
     if (rutaAnterior.current === ruta) return;
+    if (ruta === 'login') volverTrasIngresar.current = rutaAnterior.current;
     rutaAnterior.current = ruta;
     window.scrollTo(0, 0);
   }, [ruta]);
@@ -109,10 +112,13 @@ export default function App() {
   };
 
   const contenido = () => {
-    if (ruta === 'catalogo') return <CatalogPage productoId={productoId} />;
-    if (ruta === 'login') return <LoginPage onAuthSuccess={irAlCatalogo} />;
+    if (ruta === 'catalogo') return <CatalogPage productoId={productoId} categoria={categoria} />;
+    if (ruta === 'login') return <LoginPage onAuthSuccess={() => navegar(volverTrasIngresar.current)} />;
     if (!sesionLista) return <Cargando />;
-    if (ruta === 'checkout') return <CheckoutPage perfil={perfil} onBack={irAlCatalogo} />;
+    if (ruta === 'checkout') {
+      // La key vuelve a completar los datos de contacto si la sesión se inicia durante la compra.
+      return <CheckoutPage key={perfil?.id ?? 'invitado'} perfil={perfil} onBack={irAlCatalogo} />;
+    }
 
     if (!perfil) {
       return (
@@ -145,9 +151,11 @@ export default function App() {
         <Navbar rutaActual={ruta} onNavigate={navegar} perfil={perfil} onLogout={handleLogout} />
         <CartDrawer onCheckout={() => navegar('checkout')} onVerCatalogo={irAlCatalogo} />
         <main className={`flex-1 ${ruta === 'catalogo' ? '' : 'bg-neutral-50'}`}>
-          <Suspense fallback={<Cargando />}>{contenido()}</Suspense>
+          <LimiteError key={ruta}>
+            <Suspense fallback={<Cargando />}>{contenido()}</Suspense>
+          </LimiteError>
         </main>
-        <Footer />
+        <Footer perfil={perfil} compacto={ruta === 'checkout' || ruta === 'admin'} />
       </div>
     </CartProvider>
   );

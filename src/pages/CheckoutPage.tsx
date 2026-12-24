@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase, type MetodoPago, type Perfil, type TipoEntrega } from '../lib/supabase';
+import { navegar } from '../hooks/useRuta';
 import { useCart } from '../context/CartContext';
 import { PagoTransferencia } from '../components/PagoTransferencia';
 import { IconoFlecha, IconoTilde } from '../components/Iconos';
@@ -16,6 +17,9 @@ interface CheckoutPageProps {
 
 const localidadEnvioTienda = 'Córdoba';
 const provinciaEnvioTienda = 'Córdoba';
+// Sin respuesta del servidor no se sabe si el pedido entró: reintentar a ciegas podría duplicarlo.
+const mensajeSinConexion =
+  'Se cortó la conexión y no sabemos si el pedido llegó a registrarse. Antes de reintentar, revisá "Mis pedidos" o consultá a la tienda.';
 
 interface DireccionGeoref {
   nomenclatura: string;
@@ -56,6 +60,7 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('transferencia');
   const [notas, setNotas] = useState('');
   const pedidoEnProceso = useRef(false);
+  const direccionRef = useRef<HTMLInputElement>(null);
 
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,6 +70,25 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
   useEffect(() => {
     void refreshCart();
   }, [refreshCart]);
+
+  // El perfil no guarda teléfono: se propone el del último pedido, si todavía no escribió uno.
+  useEffect(() => {
+    if (!perfil || perfil.telefono) return;
+    let activo = true;
+    void supabase
+      .from('pedidos')
+      .select('cliente_telefono')
+      .eq('user_id', perfil.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .then(({ data }) => {
+        const anterior: unknown = data?.[0]?.cliente_telefono;
+        if (activo && typeof anterior === 'string') setTelefono((actual) => actual || anterior);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [perfil]);
 
   const registrarPedido = (nuevo: PedidoReciente | null) => {
     setPedido(nuevo);
@@ -112,6 +136,10 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
       }
 
       setDireccionesSugeridas(respuesta.direcciones);
+      if (respuesta.direcciones.length === 1) {
+        setDireccionSeleccionada(respuesta.direcciones[0]);
+        setError(null);
+      }
       if (respuesta.direcciones.length === 0) {
         setErrorDireccion('No encontramos esa dirección en Córdoba Capital. Revisá la calle y la altura.');
       }
@@ -140,6 +168,11 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
     }
     if (!nombre.trim() || !telefono.trim()) {
       setError('Completá tu nombre y teléfono de contacto.');
+      ventanaWhatsApp?.close();
+      return;
+    }
+    if (telefono.replace(/\D/g, '').length < 8) {
+      setError('Revisá el teléfono: ingresalo completo, con código de área.');
       ventanaWhatsApp?.close();
       return;
     }
@@ -184,7 +217,9 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
           setError(
             errPedido.code === 'PGRST202'
               ? 'La validación de stock todavía no está habilitada en el servidor. Contactá a la tienda antes de volver a intentar.'
-              : 'No pudimos registrar el pedido. Revisá los datos e intentá nuevamente.'
+              : errPedido.code
+                ? 'No pudimos registrar el pedido. Revisá los datos e intentá nuevamente.'
+                : mensajeSinConexion
           );
         }
         pedidoEnProceso.current = false;
@@ -247,7 +282,7 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
       window.scrollTo(0, 0);
     } catch (error) {
       console.error('No se pudo registrar el pedido.', error);
-      setError('No pudimos registrar el pedido por un problema de conexión. Intentá nuevamente.');
+      setError(mensajeSinConexion);
       pedidoEnProceso.current = false;
       setEnviando(false);
       ventanaWhatsApp?.close();
@@ -273,6 +308,7 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
       const mensaje = 'Buscá la dirección y elegí una coincidencia para continuar.';
       setErrorDireccion(mensaje);
       setError('Verificá y seleccioná una dirección válida para el envío.');
+      direccionRef.current?.focus();
       return;
     }
 
@@ -380,6 +416,15 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
         ← Seguir comprando
       </button>
       <h1 className="titulo text-3xl sm:text-4xl">Completar compra</h1>
+      {!perfil && (
+        <p className="mt-2 text-neutral-700">
+          Podés comprar sin cuenta, o{' '}
+          <button type="button" onClick={() => navegar('login')} className="-my-2 py-2 font-semibold underline underline-offset-4">
+            ingresar
+          </button>{' '}
+          para seguir tu pedido.
+        </p>
+      )}
 
       <details className="panel group mt-6 lg:hidden">
         <summary className="flex min-h-14 list-none items-center justify-between gap-3 px-4 [&::-webkit-details-marker]:hidden">
@@ -424,6 +469,7 @@ export function CheckoutPage({ perfil, onBack }: CheckoutPageProps) {
                   <label htmlFor="direccion" className="etiqueta">Calle y altura</label>
                   <div className="flex flex-col gap-2.5 sm:flex-row">
                     <input
+                      ref={direccionRef}
                       id="direccion"
                       type="text"
                       required
