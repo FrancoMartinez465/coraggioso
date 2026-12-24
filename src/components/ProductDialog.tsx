@@ -3,6 +3,7 @@ import type { Producto } from '../lib/supabase';
 import { useCart } from '../context/CartContext';
 import { formatPrice } from '../lib/formatPrice';
 import { esTalleUnico } from '../lib/pedidos';
+import { MAX_UNIDADES_PEDIDO } from '../lib/reglasPedido';
 import { crearLinkWhatsapp } from '../lib/whatsapp';
 import { Cantidad } from './Cantidad';
 import { Dialogo } from './Dialogo';
@@ -14,7 +15,7 @@ interface ProductDialogProps {
 }
 
 export function ProductDialog({ producto, onClose }: ProductDialogProps) {
-  const { addItem, openCart, items } = useCart();
+  const { addItem, openCart, items, unidadesRestantes } = useCart();
   const variantes = useMemo(() => producto.variantes ?? [], [producto.variantes]);
   const colores = [...new Set(variantes.map((v) => v.color))];
 
@@ -30,7 +31,8 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
   const mostrarTalles = delColor.some((v) => !esTalleUnico(v.talle));
 
   const enCarrito = items.find((item) => item.variante.id === variante?.id)?.cantidad ?? 0;
-  const disponibles = Math.max(0, (variante?.stock ?? 0) - enCarrito);
+  const sinReservar = Math.max(0, (variante?.stock ?? 0) - enCarrito);
+  const disponibles = Math.min(sinReservar, unidadesRestantes);
   const cantidad = Math.max(1, Math.min(cantidadElegida, disponibles));
 
   const elegirVariante = (id: string) => {
@@ -174,7 +176,7 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
                 {(variante?.stock ?? 0) <= 0
                   ? 'Agotado'
                   : disponibles <= 0
-                    ? 'Ya tenés todo el stock'
+                    ? sinReservar <= 0 ? 'Ya tenés todo el stock' : `Máximo ${MAX_UNIDADES_PEDIDO} por pedido`
                     : 'Agregar al carrito'}
               </button>
             </div>

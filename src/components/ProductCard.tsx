@@ -9,7 +9,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ producto, onAbrir }: ProductCardProps) {
-  const { addItem, items } = useCart();
+  const { addItem, items, unidadesRestantes } = useCart();
   const [agregado, setAgregado] = useState(false);
   const espera = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(espera.current), []);
@@ -21,8 +21,8 @@ export function ProductCard({ producto, onAbrir }: ProductCardProps) {
   const colores = new Set(variantes.map((v) => v.color)).size;
 
   const agregar = () => {
-    // Con varias opciones, o si ya está todo el stock en el carrito, se resuelve en la ficha.
-    if (!unica || enCarrito >= unica.stock) {
+    // Con varias opciones, o si no se pueden sumar más unidades, se resuelve en la ficha.
+    if (!unica || enCarrito >= unica.stock || unidadesRestantes <= 0) {
       onAbrir(producto.id);
       return;
     }

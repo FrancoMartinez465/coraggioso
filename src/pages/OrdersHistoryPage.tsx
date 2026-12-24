@@ -8,6 +8,7 @@ import {
   formatFecha,
   referenciaPedido,
 } from '../lib/pedidos';
+import { vencimientoTransferencia } from '../lib/reglasPedido';
 import { crearLinkWhatsapp } from '../lib/whatsapp';
 import { navegar } from '../hooks/useRuta';
 import { CabeceraCuenta } from '../components/CabeceraCuenta';
@@ -36,6 +37,7 @@ export function OrdersHistoryPage({ perfil }: { perfil: Perfil }) {
   const [pedidos, setPedidos] = useState<PedidoHistorial[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [ahora] = useState(() => Date.now());
 
   useEffect(() => {
     let activo = true;
@@ -139,21 +141,28 @@ export function OrdersHistoryPage({ perfil }: { perfil: Perfil }) {
                     Avisaste que transferiste el {formatFecha(p.transferencia_informada_at)}. La tienda todavía debe verificar la acreditación.
                   </p>
                 ) : (
-                  <details className="mt-4">
-                    <summary className="btn btn-secundario w-full list-none [&::-webkit-details-marker]:hidden">
-                      Ver datos para transferir
-                    </summary>
-                    <div className="mt-4">
-                      <PagoTransferencia
-                        pedidoId={p.id}
-                        monto={Number(p.total)}
-                        whatsappUrl={crearLinkWhatsapp(
-                          `Hola, soy ${perfil.nombre ?? perfil.email}. Te envío el comprobante del pedido ${referenciaPedido(p.id)} por ${formatPrice(Number(p.total))}.`
-                        )}
-                        onInformada={() => marcarInformada(p.id)}
-                      />
-                    </div>
-                  </details>
+                  <>
+                    {vencimientoTransferencia(p.created_at) > ahora && (
+                      <p className="aviso aviso-atencion mt-4">
+                        Tenés hasta el <strong>{formatFecha(vencimientoTransferencia(p.created_at))}</strong> para transferir y avisarnos. Después, el pedido se cancela solo.
+                      </p>
+                    )}
+                    <details className="mt-4">
+                      <summary className="btn btn-secundario w-full list-none [&::-webkit-details-marker]:hidden">
+                        Ver datos para transferir
+                      </summary>
+                      <div className="mt-4">
+                        <PagoTransferencia
+                          pedidoId={p.id}
+                          monto={Number(p.total)}
+                          whatsappUrl={crearLinkWhatsapp(
+                            `Hola, soy ${perfil.nombre ?? perfil.email}. Te envío el comprobante del pedido ${referenciaPedido(p.id)} por ${formatPrice(Number(p.total))}.`
+                          )}
+                          onInformada={() => marcarInformada(p.id)}
+                        />
+                      </div>
+                    </details>
+                  </>
                 ))}
               </article>
             );

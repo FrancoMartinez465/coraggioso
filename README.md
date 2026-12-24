@@ -59,6 +59,7 @@ npm run build
 - La base de datos debe contar con las tablas utilizadas por la aplicación: `perfiles`, `productos`, `variantes`, `pedidos` y `pedido_items`, junto con sus políticas de acceso.
 - Para agregar categorías de productos, aplicá la migración `20261215151500_add_product_categories.sql`. Los productos existentes quedan inicialmente sin categoría; asignales una desde Administración. Las categorías disponibles son Carteras, Midoris y Accesorios (llaveros, portaencendedores y similares).
 - Para usar Supabase CLI sin instalarlo globalmente, iniciá sesión con `npx supabase@latest login` y aplicá las migraciones con `npx supabase@latest db push --project-ref gpyasbsfsflpqjfxbvhm`.
+- La migración `20261224063000_order_rules.sql` cancela a las 48 horas los pedidos por transferencia sin aviso de pago (usa la extensión `pg_cron`), limita cada pedido a 10 unidades y rechaza la compra si cambió el precio. Si cambiás el plazo o el límite, actualizá también `src/lib/reglasPedido.ts`.
 - Creá el bucket de Storage `prendas` y configurá sus políticas para permitir la lectura de imágenes y restringir las cargas a administradores.
 - El editor de perfil requiere la columna `avatar_url` en `public.perfiles` y un bucket público `avatars`. Para que las cuentas no puedan cambiar su propio rol, ejecutá este ajuste de permisos (la política RLS de actualización propia debe seguir activa):
 
