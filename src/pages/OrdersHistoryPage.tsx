@@ -10,6 +10,7 @@ import {
 } from '../lib/pedidos';
 import { crearLinkWhatsapp } from '../lib/whatsapp';
 import { navegar } from '../hooks/useRuta';
+import { CabeceraCuenta } from '../components/CabeceraCuenta';
 import { PagoTransferencia } from '../components/PagoTransferencia';
 
 interface PedidoHistorial {
@@ -72,10 +73,10 @@ export function OrdersHistoryPage({ perfil }: { perfil: Perfil }) {
   };
 
   return (
-    <section className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
-      <h1 className="titulo text-3xl sm:text-4xl">Mis pedidos</h1>
+    <section className="mx-auto max-w-3xl px-4 pb-20 pt-10 sm:px-6 sm:pb-28 sm:pt-16">
+      <CabeceraCuenta titulo="Mis pedidos" actual="pedidos" perfil={perfil} />
 
-      <div className="mt-6 space-y-4 sm:mt-8">
+      <div className="space-y-5">
         {cargando ? (
           <div role="status" className="space-y-4">
             {[1, 2].map((n) => (
@@ -89,7 +90,7 @@ export function OrdersHistoryPage({ perfil }: { perfil: Perfil }) {
           <div className="panel px-6 py-14 text-center">
             <h2 className="font-semibold">Todavía no hay pedidos</h2>
             <p className="mt-1 text-neutral-600">Cuando hagas una compra, vas a poder seguirla desde acá.</p>
-            <button type="button" onClick={() => navegar('catalogo')} className="btn btn-primario mt-6">
+            <button type="button" onClick={() => navegar('catalogo')} className="btn btn-primario mt-6 w-full max-w-72">
               Ver la colección
             </button>
           </div>
@@ -98,13 +99,13 @@ export function OrdersHistoryPage({ perfil }: { perfil: Perfil }) {
             const estado = estadoPedidoVisual[p.estado];
             const esperaTransferencia = p.metodo_pago === 'transferencia' && p.estado === 'pendiente';
             return (
-              <article key={p.id} className="panel p-4 sm:p-6">
+              <article key={p.id} className="panel p-4 sm:p-8">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="font-semibold">Pedido {referenciaPedido(p.id)}</h2>
+                    <h2 className="titulo text-lg">Pedido {referenciaPedido(p.id)}</h2>
                     <p className="mt-0.5 text-sm text-neutral-600">{formatFecha(p.created_at)}</p>
                   </div>
-                  <span className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${estado?.estilo ?? 'bg-neutral-100'}`}>
+                  <span className={`insignia shrink-0 ${estado?.estilo ?? ''}`}>
                     {esperaTransferencia
                       ? p.transferencia_informada_at ? 'Verificando pago' : 'Pendiente de pago'
                       : estado?.etiqueta ?? p.estado}

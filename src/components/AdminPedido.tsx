@@ -61,35 +61,36 @@ export function AdminPedido({ pedido: p, ahora, guardando, onCambiarEstado }: Ad
     <article className="panel p-4 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-semibold break-words">{p.cliente_nombre}</h2>
+          <h2 className="titulo break-words text-lg">{p.cliente_nombre}</h2>
           <p className="text-sm text-neutral-600">
             {referenciaPedido(p.id)} · {formatFecha(p.created_at)}
           </p>
+          <p className="text-sm text-neutral-600">{p.cliente_telefono}</p>
         </div>
         <div className="shrink-0 text-right">
-          <span className={`inline-block rounded-full px-3 py-1.5 text-xs font-semibold ${estado.estilo}`}>
+          <span className={`insignia ${estado.estilo}`}>
             {estado.etiqueta}
           </span>
           <p className="mt-2 text-lg font-semibold tabular-nums">{formatPrice(Number(p.total))}</p>
         </div>
       </div>
 
-      <div className="mt-1 flex flex-wrap gap-x-5 text-sm font-medium">
-        <a href={`tel:${p.cliente_telefono.replace(/[^\d+]/g, '')}`} className="inline-flex min-h-11 items-center underline underline-offset-4">
-          Llamar al {p.cliente_telefono}
+      <div className={`mt-4 grid gap-3 ${linkWhatsapp ? 'grid-cols-2' : ''}`}>
+        <a href={`tel:${p.cliente_telefono.replace(/[^\d+]/g, '')}`} className="btn btn-secundario px-2">
+          Llamar
         </a>
         {linkWhatsapp && (
-          <a href={linkWhatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">
-            Escribir por WhatsApp
+          <a href={linkWhatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-secundario px-2">
+            WhatsApp
           </a>
         )}
       </div>
 
       {p.metodo_pago === 'transferencia' && p.estado === 'pendiente' && (
-        <p className="aviso aviso-atencion mt-2">{avisoTransferencia(p, ahora)}</p>
+        <p className="aviso aviso-atencion mt-4">{avisoTransferencia(p, ahora)}</p>
       )}
 
-      <ul className="mt-3 divide-y divide-neutral-200 border-y border-neutral-200">
+      <ul className="mt-4 divide-y divide-neutral-200 border-y border-neutral-200">
         {p.pedido_items.map((it) => (
           <li key={it.id} className="flex items-center justify-between gap-3 py-3 text-sm">
             <p>
@@ -101,19 +102,19 @@ export function AdminPedido({ pedido: p, ahora, guardando, onCambiarEstado }: Ad
         ))}
       </ul>
 
-      <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 sm:items-end sm:gap-3">
         <div className="text-sm leading-relaxed text-neutral-700">
           <p>{etiquetaPedido(p.metodo_pago)}</p>
           <p>{etiquetaPedido(p.tipo_entrega)}{p.direccion_envio ? `: ${p.direccion_envio}` : ''}</p>
           {p.notas && <p className="break-words">Nota: {p.notas}</p>}
         </div>
-        <label className="shrink-0">
+        <label>
           <span className="etiqueta">Cambiar estado</span>
           <select
             value={p.estado}
             disabled={guardando}
             onChange={(e) => onCambiarEstado(e.target.value as EstadoPedido)}
-            className="campo sm:w-48"
+            className="campo"
           >
             {(Object.keys(estadoPedidoVisual) as EstadoPedido[]).map((id) => (
               <option key={id} value={id}>{estadoPedidoVisual[id].etiqueta}</option>

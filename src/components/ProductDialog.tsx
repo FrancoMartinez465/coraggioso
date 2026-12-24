@@ -74,14 +74,14 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
     <Dialogo
       tituloId="producto-titulo"
       onClose={onClose}
-      className="entra-abajo m-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-2xl bg-white sm:m-auto sm:max-w-4xl sm:rounded-2xl"
+      className="entra-abajo m-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-y-auto overscroll-contain bg-white sm:m-auto sm:max-w-5xl"
     >
       <div className="relative grid sm:grid-cols-2">
         <button
           type="button"
           onClick={onClose}
           aria-label="Cerrar producto"
-          className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-md hover:bg-neutral-100"
+          className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center bg-white hover:bg-neutral-950 hover:text-white"
         >
           <IconoCerrar />
         </button>
@@ -91,10 +91,10 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
           className="aspect-[6/5] h-full w-full bg-neutral-100 object-cover sm:aspect-[4/5]"
         />
 
-        <div className="flex flex-col gap-6 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-8 sm:pt-16">
+        <div className="flex flex-col gap-6 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-center sm:p-12">
           <div>
             <h2 id="producto-titulo" className="titulo text-2xl sm:text-3xl">{producto.nombre}</h2>
-            <p className="mt-2 text-xl font-semibold tabular-nums">{formatPrice(Number(producto.precio))}</p>
+            <p className="mt-3 text-xl tabular-nums">{formatPrice(Number(producto.precio))}</p>
           </div>
 
           {producto.descripcion && (
@@ -107,14 +107,14 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
                 <span className="text-neutral-600">Color:</span> <strong>{variante.color}</strong>
               </p>
               {colores.length > 1 && (
-                <div role="group" aria-label="Elegir color" className="flex flex-wrap gap-2">
+                <div role="group" aria-label="Elegir color" className="mx-auto grid max-w-sm grid-cols-2 gap-2">
                   {colores.map((color) => (
                     <button
                       key={color}
                       type="button"
                       aria-pressed={color === variante.color}
                       onClick={() => elegirColor(color)}
-                      className="chip"
+                      className="opcion"
                     >
                       {color}
                     </button>
@@ -127,7 +127,7 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
           {mostrarTalles && (
             <div>
               <p className="mb-2 text-sm text-neutral-600">Tamaño o variante</p>
-              <div role="group" aria-label="Elegir variante" className="flex flex-wrap gap-2">
+              <div role="group" aria-label="Elegir variante" className="mx-auto grid max-w-sm grid-cols-2 gap-2">
                 {delColor.map((v) => (
                   <button
                     key={v.id}
@@ -135,7 +135,7 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
                     aria-pressed={v.id === variante?.id}
                     disabled={v.stock <= 0}
                     onClick={() => elegirVariante(v.id)}
-                    className="chip"
+                    className="opcion"
                   >
                     {v.talle}
                   </button>
@@ -144,24 +144,24 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
             </div>
           )}
 
-          <div className="flex flex-wrap gap-x-6 text-sm font-medium">
+          <div className="grid grid-cols-2 gap-3">
             {linkConsulta && (
-              <a href={linkConsulta} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-neutral-600">
-                Consultar por WhatsApp
+              <a href={linkConsulta} target="_blank" rel="noopener noreferrer" className="enlace">
+                Consultar
               </a>
             )}
-            <button type="button" onClick={() => void compartir()} className="min-h-11 underline underline-offset-4 hover:text-neutral-600">
+            <button type="button" onClick={() => void compartir()} className={`enlace ${linkConsulta ? '' : 'col-span-2'}`}>
               {linkCopiado ? 'Link copiado' : 'Compartir'}
             </button>
           </div>
 
           <div className="sticky bottom-0 -mx-5 -mb-5 mt-auto space-y-3 border-t border-neutral-200 bg-white px-5 py-4 sm:static sm:m-0 sm:mt-auto sm:border-0 sm:p-0">
             {(variante?.stock ?? 0) > 0 && (variante?.stock ?? 0) <= 3 && (
-              <p className="text-sm font-medium text-amber-800">
+              <p className="text-sm font-medium ">
                 {variante?.stock === 1 ? 'Última unidad' : `Últimas ${variante?.stock} unidades`}
               </p>
             )}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex gap-3">
               {disponibles > 1 && (
                 <Cantidad
                   valor={cantidad}
@@ -170,7 +170,7 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
                   onChange={(valor) => setCantidadElegida(Math.max(1, valor))}
                 />
               )}
-              <button type="button" disabled={disponibles <= 0} onClick={agregar} className="btn btn-primario flex-1 whitespace-nowrap">
+              <button type="button" disabled={disponibles <= 0} onClick={agregar} className="btn btn-primario min-w-0 flex-1 px-2 whitespace-nowrap">
                 {(variante?.stock ?? 0) <= 0
                   ? 'Agotado'
                   : disponibles <= 0
@@ -180,15 +180,15 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
             </div>
             <div aria-live="polite">
               {agregado && (
-                <div className="flex items-center justify-between gap-3 rounded-full bg-neutral-100 py-1 pl-4 pr-1 text-sm">
-                  <span className="flex items-center gap-2 font-medium"><IconoTilde className="h-4 w-4" /> Agregado</span>
+                <div className="grid grid-cols-2 items-center border border-neutral-950 text-[15px]">
+                  <span className="flex items-center justify-center gap-2 font-medium"><IconoTilde className="h-4 w-4" /> Agregado</span>
                   <button
                     type="button"
                     onClick={() => {
                       onClose();
                       openCart();
                     }}
-                    className="btn btn-secundario btn-chico"
+                    className="btn btn-primario"
                   >
                     Ver carrito
                   </button>

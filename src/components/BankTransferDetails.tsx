@@ -47,7 +47,7 @@ export function BankTransferDetails({ monto, orderReference }: BankTransferDetai
 
   return (
     <div>
-      <dl className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white px-4 text-left">
+      <dl className="divide-y divide-neutral-200 border border-neutral-300 bg-white px-4 text-left">
         {filas.map(({ campo, valor, copiar }) => (
           <div key={campo} className="flex min-h-14 items-center justify-between gap-3 py-2">
             <div className="min-w-0">
@@ -59,7 +59,7 @@ export function BankTransferDetails({ monto, orderReference }: BankTransferDetai
                 type="button"
                 onClick={() => void copiarTexto(copiar, campo)}
                 aria-label={`Copiar ${campo.toLowerCase()}`}
-                className="min-h-11 shrink-0 px-2 text-sm font-semibold underline underline-offset-4 hover:text-neutral-600"
+                className="enlace w-16 shrink-0"
               >
                 {copiado === campo ? 'Copiado' : 'Copiar'}
               </button>

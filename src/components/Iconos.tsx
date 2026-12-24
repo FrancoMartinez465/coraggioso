@@ -25,6 +25,9 @@ export const IconoBolsa = (p: Props) => (
 export const IconoCuenta = (p: Props) => (
   <Icono {...p}><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></Icono>
 );
+export const IconoMenu = (p: Props) => (
+  <Icono {...p}><path d="M4 8h16M4 16h16" /></Icono>
+);
 export const IconoCerrar = (p: Props) => (
   <Icono {...p}><path d="m6 6 12 12M18 6 6 18" /></Icono>
 );

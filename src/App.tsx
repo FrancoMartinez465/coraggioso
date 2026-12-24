@@ -123,7 +123,7 @@ export default function App() {
     if (!perfil) {
       return (
         <Aviso titulo="Ingresá a tu cuenta" texto="Necesitás iniciar sesión para ver esta página.">
-          <button type="button" onClick={() => navegar('login')} className="btn btn-primario">
+          <button type="button" onClick={() => navegar('login')} className="btn btn-primario w-full max-w-72">
             Ingresar
           </button>
         </Aviso>
@@ -135,10 +135,10 @@ export default function App() {
         <ProfilePage perfil={perfil} onProfileUpdated={setPerfil} onPasswordReset={irAlCatalogo} />
       );
     }
-    if (perfil.rol === 'admin') return <AdminPage />;
+    if (perfil.rol === 'admin') return <AdminPage perfil={perfil} />;
     return (
       <Aviso titulo="No tenés acceso" texto="Esta sección es solo para la administración de la tienda.">
-        <button type="button" onClick={irAlCatalogo} className="btn btn-primario">
+        <button type="button" onClick={irAlCatalogo} className="btn btn-primario w-full max-w-72">
           Ir a la tienda
         </button>
       </Aviso>
@@ -148,9 +148,9 @@ export default function App() {
   return (
     <CartProvider>
       <div className="flex min-h-dvh flex-col">
-        <Navbar rutaActual={ruta} onNavigate={navegar} perfil={perfil} onLogout={handleLogout} />
+        <Navbar rutaActual={ruta} categoria={categoria} onNavigate={navegar} perfil={perfil} onLogout={handleLogout} />
         <CartDrawer onCheckout={() => navegar('checkout')} onVerCatalogo={irAlCatalogo} />
-        <main className={`flex-1 ${ruta === 'catalogo' ? '' : 'bg-neutral-50'}`}>
+        <main className="flex-1">
           <LimiteError key={ruta}>
             <Suspense fallback={<Cargando />}>{contenido()}</Suspense>
           </LimiteError>

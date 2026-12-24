@@ -1,11 +1,11 @@
 import { supabase, type EstadoPedido } from './supabase';
 
 export const estadoPedidoVisual: Record<EstadoPedido, { etiqueta: string; estilo: string }> = {
-  pendiente: { etiqueta: 'Pendiente', estilo: 'bg-amber-100 text-amber-900' },
-  pagado: { etiqueta: 'Pagado', estilo: 'bg-sky-100 text-sky-900' },
-  preparando: { etiqueta: 'Preparando', estilo: 'bg-violet-100 text-violet-900' },
-  entregado: { etiqueta: 'Entregado', estilo: 'bg-emerald-100 text-emerald-900' },
-  cancelado: { etiqueta: 'Cancelado', estilo: 'bg-neutral-200 text-neutral-700' },
+  pendiente: { etiqueta: 'Pendiente', estilo: 'bg-white text-neutral-950' },
+  pagado: { etiqueta: 'Pagado', estilo: 'border-neutral-200 bg-neutral-200 text-neutral-950' },
+  preparando: { etiqueta: 'Preparando', estilo: 'border-neutral-600 bg-neutral-600 text-white' },
+  entregado: { etiqueta: 'Entregado', estilo: 'bg-neutral-950 text-white' },
+  cancelado: { etiqueta: 'Cancelado', estilo: 'border-neutral-300 bg-white text-neutral-500 line-through' },
 };
 
 const etiquetas: Record<string, string> = {
