@@ -4,7 +4,7 @@ import { useCart } from '../context/CartContext';
 import { verCategoria, type FiltroCategoria, type RutaApp } from '../hooks/useRuta';
 import { crearLinkWhatsapp } from '../lib/whatsapp';
 import { BarraMovil } from './BarraMovil';
-import { IconoBolsa, IconoBuscar, IconoCuenta, IconoMensaje, IconoVolver } from './Iconos';
+import { IconoBolsa, IconoBuscar, IconoCuenta, IconoWhatsapp, IconoVolver } from './Iconos';
 import { Isotipo } from './Logo';
 import { MenuMovil } from './MenuMovil';
 
@@ -145,7 +145,7 @@ export function Navbar({ rutaActual, categoria, onNavigate, perfil, onLogout }: 
 
             {!enCompra && linkConsulta && (
               <a href={linkConsulta} target="_blank" rel="noopener noreferrer" aria-label="Escribir por WhatsApp" className={`${icono} lg:hidden`}>
-                <IconoMensaje className="h-6 w-6" />
+                <IconoWhatsapp className="h-6 w-6" />
               </a>
             )}
 

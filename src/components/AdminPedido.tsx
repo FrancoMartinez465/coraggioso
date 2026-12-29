@@ -9,7 +9,7 @@ import {
 } from '../lib/pedidos';
 import { vencimientoTransferencia } from '../lib/reglasPedido';
 import { crearLinkWhatsappCliente } from '../lib/whatsapp';
-import { IconoMensaje, IconoTelefono } from './Iconos';
+import { IconoWhatsapp, IconoTelefono } from './Iconos';
 
 export interface PedidoAdmin {
   id: string;
@@ -87,7 +87,7 @@ export function AdminPedido({ pedido: p, ahora, guardando, onCambiarEstado }: Ad
         </a>
         {linkWhatsapp && (
           <a href={linkWhatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-suave px-2">
-            <IconoMensaje /> WhatsApp
+            <IconoWhatsapp /> WhatsApp
           </a>
         )}
       </div>

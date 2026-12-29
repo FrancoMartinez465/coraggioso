@@ -7,7 +7,7 @@ import { MAX_UNIDADES_PEDIDO } from '../lib/reglasPedido';
 import { crearLinkWhatsapp } from '../lib/whatsapp';
 import { Cantidad } from './Cantidad';
 import { Dialogo } from './Dialogo';
-import { IconoCerrar, IconoCompartir, IconoEfectivo, IconoEnvio, IconoMensaje, IconoTilde } from './Iconos';
+import { IconoCerrar, IconoCompartir, IconoEfectivo, IconoEnvio, IconoWhatsapp, IconoTilde } from './Iconos';
 
 interface ProductDialogProps {
   producto: Producto;
@@ -158,7 +158,7 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
           <div className="grid grid-cols-2 gap-3">
             {linkConsulta && (
               <a href={linkConsulta} target="_blank" rel="noopener noreferrer" className="btn btn-suave px-2">
-                <IconoMensaje /> Consultar
+                <IconoWhatsapp /> Consultar
               </a>
             )}
             <button type="button" onClick={() => void compartir()} className={`btn btn-suave px-2 ${linkConsulta ? '' : 'col-span-2'}`}>
