@@ -5,7 +5,7 @@ import { useAlVolver } from '../hooks/useAlVolver';
 import { abrirProducto, cerrarProducto, filtrarCategoria, type FiltroCategoria } from '../hooks/useRuta';
 import { ProductCard } from '../components/ProductCard';
 import { ProductDialog } from '../components/ProductDialog';
-import { IconoBanco, IconoBuscar, IconoEnvio, IconoLocal, IconoMensaje } from '../components/Iconos';
+import { IconoBanco, IconoBuscar, IconoEnvio, IconoLocal, IconoWhatsapp } from '../components/Iconos';
 import { CueroConLogo, Isotipo } from '../components/Logo';
 import { crearLinkWhatsapp } from '../lib/whatsapp';
 import { subscribeToVariantStockChanges } from '../lib/stockRealtime';
@@ -24,7 +24,7 @@ const datosTienda = [
   { Icono: IconoLocal, titulo: 'Retiro', detalle: 'En punto' },
   { Icono: IconoEnvio, titulo: 'Envíos', detalle: 'Córdoba Capital' },
   { Icono: IconoBanco, titulo: 'Pagos', detalle: 'Transferencia o efectivo' },
-  ...(linkConsulta ? [{ Icono: IconoMensaje, titulo: 'WhatsApp', detalle: 'Te asesoramos', link: linkConsulta }] : []),
+  ...(linkConsulta ? [{ Icono: IconoWhatsapp, titulo: 'WhatsApp', detalle: 'Te asesoramos', link: linkConsulta }] : []),
 ];
 
 type Orden = 'recientes' | 'menor_precio' | 'mayor_precio';

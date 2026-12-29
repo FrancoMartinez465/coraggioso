@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { CATEGORIAS_PRODUCTO, type Perfil } from '../lib/supabase';
 import { crearLinkWhatsapp } from '../lib/whatsapp';
 import { navegar, verCategoria } from '../hooks/useRuta';
-import { IconoMensaje } from './Iconos';
+import { IconoWhatsapp } from './Iconos';
 import { Logotipo } from './Logo';
 
 const linkConsulta = crearLinkWhatsapp('Hola, quiero hacer una consulta.');
@@ -38,7 +38,7 @@ export function Footer({ perfil, compacto }: FooterProps) {
             </p>
             {linkConsulta ? (
               <a href={linkConsulta} target="_blank" rel="noopener noreferrer" className="btn btn-claro mt-6 w-full sm:w-auto">
-                <IconoMensaje /> Escribir por WhatsApp
+                <IconoWhatsapp /> Escribir por WhatsApp
               </a>
             ) : (
               <button type="button" onClick={() => verCategoria(null)} className="btn btn-claro mt-6 w-full sm:w-auto">
