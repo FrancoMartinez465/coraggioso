@@ -5,7 +5,7 @@ import { describirVariante } from '../lib/pedidos';
 import { MAX_UNIDADES_PEDIDO } from '../lib/reglasPedido';
 import { Cantidad } from './Cantidad';
 import { Dialogo } from './Dialogo';
-import { IconoCerrar } from './Iconos';
+import { IconoBolsa, IconoCerrar, IconoQuitar } from './Iconos';
 
 interface CartDrawerProps {
   onCheckout: () => void;
@@ -23,26 +23,32 @@ export function CartDrawer({ onCheckout, onVerCatalogo }: CartDrawerProps) {
     <Dialogo
       tituloId="cart-title"
       onClose={closeCart}
-      className="entra-lateral m-0 ml-auto h-dvh max-h-none w-full max-w-md bg-white"
+      className="entra-lateral m-0 ml-auto h-dvh max-h-none w-full max-w-md bg-neutral-100 sm:rounded-l-3xl"
     >
       <div className="flex h-full flex-col">
-        <div className="grid h-16 grid-cols-[2.75rem_1fr_2.75rem] items-center border-b border-neutral-300 px-3">
-          <h2 id="cart-title" className="titulo col-start-2 text-center text-lg">
+        <div className="flex h-16 shrink-0 items-center justify-between bg-white pl-5 pr-3">
+          <h2 id="cart-title" className="titulo text-xl">
             Tu carrito{totalItems > 0 && <span className="text-neutral-500"> ({totalItems})</span>}
           </h2>
           <button
             type="button"
             onClick={closeCart}
             aria-label="Cerrar carrito"
-            className="flex h-11 w-11 items-center justify-center hover:bg-neutral-950 hover:text-white"
+            className="btn-icono"
           >
-            <IconoCerrar />
+            <IconoCerrar className="h-6 w-6" />
           </button>
         </div>
 
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-5 px-8 text-center">
-            <p className="text-neutral-600">Todavía no agregaste productos.</p>
+            <span className="flex h-20 w-28 items-center justify-center rounded-[50%] bg-white">
+              <IconoBolsa className="h-8 w-8" />
+            </span>
+            <div>
+              <p className="titulo text-xl">Tu carrito está vacío</p>
+              <p className="mt-2 text-neutral-600">Todavía no agregaste productos.</p>
+            </div>
             <button
               type="button"
               onClick={() => {
@@ -68,29 +74,29 @@ export function CartDrawer({ onCheckout, onVerCatalogo }: CartDrawerProps) {
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto overscroll-contain px-5">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
               {hayStockInsuficiente && (
-                <p role="alert" className="aviso aviso-atencion mt-4">
+                <p role="alert" className="aviso aviso-atencion mb-3">
                   Cambió el stock de algún producto. Ajustá la cantidad o quitá los agotados para continuar.
                 </p>
               )}
               {(superaLimite || unidadesRestantes === 0) && (
-                <p role="status" className="aviso aviso-atencion mt-4">
+                <p role="status" className="aviso aviso-atencion mb-3">
                   El máximo es de {MAX_UNIDADES_PEDIDO} unidades por pedido.
                   {superaLimite ? ' Quitá algunas para continuar.' : ' Si necesitás más, escribinos.'}
                 </p>
               )}
-              <ul className="divide-y divide-neutral-200">
+              <ul className="space-y-3">
                 {items.map((item) => (
-                  <li key={item.key} className="flex gap-4 py-5">
+                  <li key={item.key} className="panel flex gap-3.5 p-3">
                     <img
                       src={item.producto.imagen_url}
                       alt=""
-                      className="aspect-[4/5] w-22 shrink-0 self-start bg-neutral-100 object-cover"
+                      className="foto aspect-[4/5] w-22 shrink-0 self-start"
                     />
                     <div className="flex min-w-0 flex-1 flex-col">
                       <div className="flex items-start justify-between gap-3">
-                        <h3 className="font-semibold leading-snug">{item.producto.nombre}</h3>
+                        <h3 className="nombre font-medium leading-snug">{item.producto.nombre}</h3>
                         <span className="shrink-0 font-semibold tabular-nums">
                           {formatPrice(item.producto.precio * item.cantidad)}
                         </span>
@@ -103,7 +109,7 @@ export function CartDrawer({ onCheckout, onVerCatalogo }: CartDrawerProps) {
                           {item.variante.stock === 1 ? 'Queda 1 unidad' : `Quedan ${item.variante.stock} unidades`}
                         </p>
                       ) : null}
-                      <div className="mt-3 flex items-center justify-between">
+                      <div className="mt-auto flex items-center justify-between pt-3">
                         {item.variante.stock > 0 ? (
                           <Cantidad
                             valor={item.cantidad}
@@ -116,9 +122,9 @@ export function CartDrawer({ onCheckout, onVerCatalogo }: CartDrawerProps) {
                           type="button"
                           onClick={() => removeItem(item.key)}
                           aria-label={`Quitar ${item.producto.nombre} del carrito`}
-                          className="enlace"
+                          className="btn-icono"
                         >
-                          Quitar
+                          <IconoQuitar />
                         </button>
                       </div>
                     </div>
@@ -127,10 +133,10 @@ export function CartDrawer({ onCheckout, onVerCatalogo }: CartDrawerProps) {
               </ul>
             </div>
 
-            <div className="border-t border-neutral-200 px-5 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+            <div className="rounded-t-3xl bg-white px-5 pt-4 sm:rounded-tr-none pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
               <div className="mb-4 flex items-baseline justify-between">
                 <span>Total</span>
-                <span className="text-xl font-semibold tabular-nums">{formatPrice(subtotal)}</span>
+                <span className="text-2xl font-semibold tabular-nums">{formatPrice(subtotal)}</span>
               </div>
               <button
                 type="button"

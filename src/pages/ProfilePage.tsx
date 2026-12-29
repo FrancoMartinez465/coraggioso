@@ -299,23 +299,23 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
   const inicial = (perfil.nombre?.trim().charAt(0) || perfil.email.charAt(0) || 'P').toUpperCase();
 
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-8 sm:pb-28 sm:pt-16">
+    <section className="mx-auto max-w-6xl px-3 pb-12 pt-6 sm:px-8 sm:pb-24 sm:pt-12">
       <CabeceraCuenta titulo="Mi perfil" actual="perfil" perfil={perfil} />
 
       {/* Los dos paneles miden lo mismo y sus botones quedan a la misma altura. */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-8">
-        <section className="panel flex flex-col p-5 sm:p-10">
-          <h2 className="titulo text-center text-xl">Datos personales</h2>
-          <form onSubmit={guardarPerfil} className="mt-8 flex flex-1 flex-col gap-5">
-            <div className="grid justify-items-center gap-5">
+      <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-2">
+        <section className="panel flex flex-col p-4 sm:p-8">
+          <h2 className="titulo text-xl">Datos personales</h2>
+          <form onSubmit={guardarPerfil} className="mt-6 flex flex-1 flex-col gap-5">
+            <div className="flex items-center gap-5">
               {avatarVisible ? (
-                <img src={avatarVisible} alt="" className="h-24 w-24 rounded-full object-cover" />
+                <img src={avatarVisible} alt="" className="h-20 w-20 shrink-0 rounded-full object-cover" />
               ) : (
-                <span aria-hidden="true" className="titulo flex h-24 w-24 items-center justify-center rounded-full bg-neutral-950 text-3xl text-white">
+                <span aria-hidden="true" className="titulo flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-3xl text-white">
                   {inicial}
                 </span>
               )}
-              <div className="w-full">
+              <div className="min-w-0 flex-1">
                 <label htmlFor="foto-perfil" className="etiqueta">Foto de perfil</label>
                 <CampoFoto id="foto-perfil" archivo={archivo} onElegir={seleccionarFoto} />
               </div>
@@ -339,15 +339,15 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
               <p className="mt-1.5 text-xs text-neutral-600">El correo se usa para iniciar sesión y recuperar la contraseña.</p>
             </div>
             {perfilError && <p role="alert" className="aviso aviso-error">{perfilError}</p>}
-            {perfilMensaje && <p role="status" className="aviso aviso-exito">{perfilMensaje}</p>}
+            {perfilMensaje && <p role="status" className="aviso">{perfilMensaje}</p>}
             <button type="submit" disabled={guardandoPerfil} className="btn btn-primario mt-auto w-full">
               {guardandoPerfil ? 'Guardando...' : 'Guardar perfil'}
             </button>
           </form>
         </section>
 
-        <section className="panel flex flex-col p-5 sm:p-10">
-          <h2 className="titulo text-center text-xl">Contraseña</h2>
+        <section className="panel flex flex-col p-4 sm:p-8">
+          <h2 className="titulo text-xl">Contraseña</h2>
           {modoRecuperacion ? (
             <form
               onSubmit={
@@ -357,9 +357,9 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
                     ? handleGuardarPasswordRecuperacion
                     : handleValidarCodigoRecuperacion
               }
-              className="mt-8 flex flex-1 flex-col gap-5"
+              className="mt-6 flex flex-1 flex-col gap-5"
             >
-              <p className="text-center leading-relaxed text-neutral-600">
+              <p className="leading-relaxed text-neutral-600">
                 {codigoValidado
                   ? 'Tu correo está confirmado. Creá una contraseña nueva.'
                   : codigoEnviado
@@ -410,7 +410,7 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
                 </div>
               )}
               {recuperacionError && <p role="alert" className="aviso aviso-error">{recuperacionError}</p>}
-              {recuperacionMensaje && <p role="status" className="aviso aviso-exito">{recuperacionMensaje}</p>}
+              {recuperacionMensaje && <p role="status" className="aviso">{recuperacionMensaje}</p>}
               <div className={`mt-auto grid gap-3 ${codigoEnviado && !codigoValidado ? 'grid-cols-2' : ''}`}>
                 <button type="submit" disabled={procesandoRecuperacion || (codigoEnviado && !codigoValidado && !codigoValido(codigoRecuperacion))} className="btn btn-primario col-span-full">
                   {procesandoRecuperacion
@@ -432,7 +432,7 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
               </div>
             </form>
           ) : (
-            <form onSubmit={cambiarPassword} className="mt-8 flex flex-1 flex-col gap-5">
+            <form onSubmit={cambiarPassword} className="mt-6 flex flex-1 flex-col gap-5">
               <div>
                 <label htmlFor="password-actual" className="etiqueta">Contraseña actual</label>
                 <input id="password-actual" type="password" autoComplete="current-password" required value={passwordActual} onChange={(event) => setPasswordActual(event.target.value)} className="campo" />
@@ -448,7 +448,7 @@ export function ProfilePage({ perfil, onProfileUpdated, onPasswordReset }: Profi
                 </div>
               </div>
               {passwordError && <p role="alert" className="aviso aviso-error">{passwordError}</p>}
-              {passwordMensaje && <p role="status" className="aviso aviso-exito">{passwordMensaje}</p>}
+              {passwordMensaje && <p role="status" className="aviso">{passwordMensaje}</p>}
               <div className="mt-auto grid gap-3">
                 <button type="button" onClick={abrirRecuperacion} className="enlace">
                   Olvidé mi contraseña

@@ -47,19 +47,19 @@ export function BankTransferDetails({ monto, orderReference }: BankTransferDetai
 
   return (
     <div>
-      <dl className="divide-y divide-neutral-200 border border-neutral-300 bg-white px-4 text-left">
+      <dl className="divide-y divide-neutral-200 rounded-2xl border border-neutral-300 bg-white px-4 text-left">
         {filas.map(({ campo, valor, copiar }) => (
           <div key={campo} className="flex min-h-14 items-center justify-between gap-3 py-2">
             <div className="min-w-0">
               <dt className="text-xs text-neutral-600">{campo}</dt>
-              <dd className="break-all font-semibold tabular-nums">{valor}</dd>
+              <dd className="break-words text-[15px] font-semibold tabular-nums">{valor}</dd>
             </div>
             {copiar && (
               <button
                 type="button"
                 onClick={() => void copiarTexto(copiar, campo)}
                 aria-label={`Copiar ${campo.toLowerCase()}`}
-                className="enlace w-16 shrink-0"
+                className="btn btn-suave min-h-11 w-20 shrink-0 px-2 text-sm"
               >
                 {copiado === campo ? 'Copiado' : 'Copiar'}
               </button>

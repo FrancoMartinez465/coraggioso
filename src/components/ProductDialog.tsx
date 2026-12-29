@@ -7,7 +7,7 @@ import { MAX_UNIDADES_PEDIDO } from '../lib/reglasPedido';
 import { crearLinkWhatsapp } from '../lib/whatsapp';
 import { Cantidad } from './Cantidad';
 import { Dialogo } from './Dialogo';
-import { IconoCerrar, IconoTilde } from './Iconos';
+import { IconoCerrar, IconoCompartir, IconoEfectivo, IconoEnvio, IconoMensaje, IconoTilde } from './Iconos';
 
 interface ProductDialogProps {
   producto: Producto;
@@ -76,27 +76,31 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
     <Dialogo
       tituloId="producto-titulo"
       onClose={onClose}
-      className="entra-abajo m-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-y-auto overscroll-contain bg-white sm:m-auto sm:max-w-5xl"
+      className="entra-abajo m-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-white sm:m-auto sm:max-w-5xl sm:rounded-3xl"
     >
       <div className="relative grid sm:grid-cols-2">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Cerrar producto"
-          className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center bg-white hover:bg-neutral-950 hover:text-white"
-        >
-          <IconoCerrar />
-        </button>
+        {/* Sin alto propio: el botón acompaña el desplazamiento sin empujar la foto. */}
+        <div className="sticky top-0 z-20 h-0 sm:col-span-2">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar producto"
+            className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-md hover:bg-neutral-100"
+          >
+            <IconoCerrar />
+          </button>
+        </div>
         <img
           src={producto.imagen_url}
           alt={producto.nombre}
-          className="aspect-[6/5] h-full w-full bg-neutral-100 object-cover sm:aspect-[4/5]"
+          className="aspect-square h-full w-full bg-neutral-200 object-cover sm:aspect-[4/5]"
         />
 
-        <div className="flex flex-col gap-6 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-center sm:p-12">
+        <div className="flex flex-col gap-6 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-10 sm:pt-16">
           <div>
-            <h2 id="producto-titulo" className="titulo text-2xl sm:text-3xl">{producto.nombre}</h2>
-            <p className="mt-3 text-xl tabular-nums">{formatPrice(Number(producto.precio))}</p>
+            {producto.categoria && <p className="mb-1 text-sm text-neutral-600">{producto.categoria}</p>}
+            <h2 id="producto-titulo" className="titulo nombre text-2xl sm:text-3xl">{producto.nombre}</h2>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{formatPrice(Number(producto.precio))}</p>
           </div>
 
           {producto.descripcion && (
@@ -109,7 +113,7 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
                 <span className="text-neutral-600">Color:</span> <strong>{variante.color}</strong>
               </p>
               {colores.length > 1 && (
-                <div role="group" aria-label="Elegir color" className="mx-auto grid max-w-sm grid-cols-2 gap-2">
+                <div role="group" aria-label="Elegir color" className="flex flex-wrap gap-2">
                   {colores.map((color) => (
                     <button
                       key={color}
@@ -129,7 +133,7 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
           {mostrarTalles && (
             <div>
               <p className="mb-2 text-sm text-neutral-600">Tamaño o variante</p>
-              <div role="group" aria-label="Elegir variante" className="mx-auto grid max-w-sm grid-cols-2 gap-2">
+              <div role="group" aria-label="Elegir variante" className="flex flex-wrap gap-2">
                 {delColor.map((v) => (
                   <button
                     key={v.id}
@@ -146,20 +150,26 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
             </div>
           )}
 
+          <ul className="space-y-2.5 border-y border-neutral-200 py-4 text-sm text-neutral-700">
+            <li className="flex items-center gap-3"><IconoEnvio /> Envíos en Córdoba Capital o retiro en punto</li>
+            <li className="flex items-center gap-3"><IconoEfectivo /> Transferencia bancaria o efectivo</li>
+          </ul>
+
           <div className="grid grid-cols-2 gap-3">
             {linkConsulta && (
-              <a href={linkConsulta} target="_blank" rel="noopener noreferrer" className="enlace">
-                Consultar
+              <a href={linkConsulta} target="_blank" rel="noopener noreferrer" className="btn btn-suave px-2">
+                <IconoMensaje /> Consultar
               </a>
             )}
-            <button type="button" onClick={() => void compartir()} className={`enlace ${linkConsulta ? '' : 'col-span-2'}`}>
+            <button type="button" onClick={() => void compartir()} className={`btn btn-suave px-2 ${linkConsulta ? '' : 'col-span-2'}`}>
+              <IconoCompartir />
               {linkCopiado ? 'Link copiado' : 'Compartir'}
             </button>
           </div>
 
           <div className="sticky bottom-0 -mx-5 -mb-5 mt-auto space-y-3 border-t border-neutral-200 bg-white px-5 py-4 sm:static sm:m-0 sm:mt-auto sm:border-0 sm:p-0">
             {(variante?.stock ?? 0) > 0 && (variante?.stock ?? 0) <= 3 && (
-              <p className="text-sm font-medium ">
+              <p className="text-sm font-medium">
                 {variante?.stock === 1 ? 'Última unidad' : `Últimas ${variante?.stock} unidades`}
               </p>
             )}
@@ -182,7 +192,7 @@ export function ProductDialog({ producto, onClose }: ProductDialogProps) {
             </div>
             <div aria-live="polite">
               {agregado && (
-                <div className="grid grid-cols-2 items-center border border-neutral-950 text-[15px]">
+                <div className="grid grid-cols-2 items-center rounded-full bg-neutral-100 text-[15px]">
                   <span className="flex items-center justify-center gap-2 font-medium"><IconoTilde className="h-4 w-4" /> Agregado</span>
                   <button
                     type="button"
