@@ -7,7 +7,7 @@ import { useAlVolver } from '../hooks/useAlVolver';
 import { CabeceraCuenta } from '../components/CabeceraCuenta';
 import { CampoFoto } from '../components/CampoFoto';
 import { AdminPedido, type PedidoAdmin } from '../components/AdminPedido';
-import { IconoBuscar, IconoCerrar } from '../components/Iconos';
+import { IconoActualizar, IconoBuscar, IconoCerrar } from '../components/Iconos';
 import { subscribeToVariantStockChanges } from '../lib/stockRealtime';
 import { AdminProducto } from '../components/AdminProducto';
 
@@ -431,10 +431,10 @@ export function AdminPage({ perfil }: { perfil: Perfil }) {
   };
 
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-8 sm:pb-28 sm:pt-16">
+    <section className="mx-auto max-w-6xl px-3 pb-12 pt-6 sm:px-8 sm:pb-24 sm:pt-12">
       <CabeceraCuenta titulo="Administración" actual="admin" perfil={perfil} />
 
-      <div role="group" aria-label="Secciones" className="mb-6 grid grid-cols-2 border-b border-neutral-300 sm:mb-8">
+      <div role="group" aria-label="Secciones" className="mb-4 flex gap-6 border-b border-neutral-300 px-1 sm:mb-6 sm:gap-8">
         {([['pedidos', 'Pedidos', pedidos.length], ['productos', 'Productos', productos.length]] as const).map(
           ([id, etiqueta, cantidad]) => (
             <button
@@ -442,7 +442,7 @@ export function AdminPage({ perfil }: { perfil: Perfil }) {
               type="button"
               aria-pressed={tab === id}
               onClick={() => setTab(id)}
-              className="titulo -mb-px min-h-14 border-b-2 border-transparent text-lg text-neutral-500 hover:text-neutral-950 aria-pressed:border-neutral-950 aria-pressed:text-neutral-950 sm:text-xl"
+              className="titulo -mb-px min-h-12 border-b-2 border-transparent text-lg text-neutral-600 hover:text-neutral-950 aria-pressed:border-neutral-950 aria-pressed:text-neutral-950 sm:text-xl"
             >
               {etiqueta} <span className="text-sm font-normal tabular-nums">({cantidad})</span>
             </button>
@@ -452,7 +452,7 @@ export function AdminPage({ perfil }: { perfil: Perfil }) {
 
       {/* Fijo abajo: la acción puede estar lejos del principio de la página. */}
       {(error || msg) && (
-        <div className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-lg items-start gap-2 bg-neutral-950 py-1.5 pl-4 pr-1.5 text-sm leading-relaxed text-white shadow-xl">
+        <div className="fixed inset-x-4 bottom-[calc(1rem+var(--barra)+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-lg items-start gap-2 rounded-3xl bg-neutral-950 py-1.5 pl-5 pr-1.5 text-sm leading-relaxed text-white shadow-xl">
           <p role={error ? 'alert' : 'status'} className="flex-1 py-2.5">{error ?? msg}</p>
           <button
             type="button"
@@ -461,7 +461,7 @@ export function AdminPage({ perfil }: { perfil: Perfil }) {
               setMsg(null);
             }}
             aria-label="Cerrar aviso"
-            className="flex h-11 w-11 shrink-0 items-center justify-center hover:bg-white/10 focus-visible:outline-white"
+            className="btn-icono focus-visible:outline-white"
           >
             <IconoCerrar className="h-4 w-4" />
           </button>
@@ -471,18 +471,18 @@ export function AdminPage({ perfil }: { perfil: Perfil }) {
       {cargando ? (
         <p role="status" className="py-16 text-center text-neutral-600">Cargando...</p>
       ) : tab === 'pedidos' ? (
-        <div className="space-y-4">
-          <div role="group" aria-label="Filtrar pedidos por estado" className="grid grid-cols-3 border-l border-t border-neutral-300 sm:grid-cols-6">
+        <div className="space-y-3 sm:space-y-4">
+          <div role="group" aria-label="Filtrar pedidos por estado" className="sin-barra -mx-3 flex gap-2 overflow-x-auto px-3 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
             {filtrosPedido.map((filtro) => (
               <button
                 key={filtro.id}
                 type="button"
                 aria-pressed={filtroEstado === filtro.id}
                 onClick={() => setFiltroEstado(filtro.id)}
-                className="flex min-h-20 flex-col-reverse items-center justify-center gap-0.5 border-b border-r border-neutral-300 text-[13px] hover:bg-neutral-100 aria-pressed:bg-neutral-950 aria-pressed:text-white sm:min-h-24 sm:text-sm"
+                className="opcion shrink-0"
               >
                 {filtro.etiqueta}
-                <span className="titulo text-2xl tabular-nums sm:text-3xl">
+                <span className="text-sm tabular-nums opacity-70">
                   {filtro.id === 'todos'
                     ? pedidos.length
                     : pedidos.filter((pedido) => pedido.estado === filtro.id).length}
@@ -490,7 +490,7 @@ export function AdminPage({ perfil }: { perfil: Perfil }) {
               </button>
             ))}
           </div>
-          <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
+          <div className="grid grid-cols-[1fr_auto] gap-2">
             <Buscador etiqueta="Buscar pedidos por nombre, teléfono o número" valor={busquedaPedido} onChange={setBusquedaPedido} />
             <button
               type="button"
@@ -498,9 +498,10 @@ export function AdminPage({ perfil }: { perfil: Perfil }) {
                 setError(null);
                 void cargarTodo();
               }}
-              className="btn btn-secundario"
+              aria-label="Actualizar pedidos"
+              className="btn btn-secundario px-3.5 sm:px-6"
             >
-              Actualizar
+              <IconoActualizar /> <span className="hidden sm:inline">Actualizar</span>
             </button>
           </div>
 
@@ -526,7 +527,7 @@ export function AdminPage({ perfil }: { perfil: Perfil }) {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[22rem_1fr]">
+        <div className="grid grid-cols-1 items-start gap-3 lg:gap-6 lg:grid-cols-[22rem_1fr]">
           {!formAbierto && (
             <button type="button" onClick={() => setFormAbierto(true)} className="btn btn-primario w-full lg:hidden">
               Nuevo producto
@@ -537,7 +538,7 @@ export function AdminPage({ perfil }: { perfil: Perfil }) {
             onSubmit={(e) => (editingProductId ? editarProducto(e) : crearProducto(e))}
             className={`panel scroll-mt-24 space-y-4 p-4 sm:p-6 lg:block ${formAbierto ? '' : 'hidden'}`}
           >
-            <h2 className="titulo text-center text-xl">{editingProductId ? 'Editar producto' : 'Nuevo producto'}</h2>
+            <h2 className="titulo text-xl">{editingProductId ? 'Editar producto' : 'Nuevo producto'}</h2>
             <div>
               <label htmlFor="producto-nombre" className="etiqueta">
                 Nombre <span className="text-red-700">*</span>
@@ -580,7 +581,7 @@ export function AdminPage({ perfil }: { perfil: Perfil }) {
               </label>
               <CampoFoto id="producto-foto" inputRef={archivoRef} archivo={archivo} obligatorio={!editingProductId} onElegir={elegirArchivo} />
               {fotoPreview && (
-                <img src={fotoPreview} alt="Vista previa de la foto" className="mx-auto mt-3 aspect-[4/5] w-32 bg-neutral-100 object-cover" />
+                <img src={fotoPreview} alt="Vista previa de la foto" className="foto mt-3 aspect-[4/5] w-32" />
               )}
             </div>
             <div>
@@ -735,8 +736,8 @@ function Buscador({ etiqueta, valor, onChange }: BuscadorProps) {
   return (
     <label className="relative block">
       <span className="sr-only">{etiqueta}</span>
-      <IconoBuscar className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" />
-      <input type="search" value={valor} onChange={(e) => onChange(e.target.value)} placeholder={etiqueta} className="campo truncate pl-11" />
+      <IconoBuscar className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" />
+      <input type="search" value={valor} onChange={(e) => onChange(e.target.value)} placeholder={etiqueta} className="campo truncate rounded-full pl-11" />
     </label>
   );
 }

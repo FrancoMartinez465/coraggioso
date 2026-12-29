@@ -20,10 +20,13 @@
   html:has(dialog[open]) {
     overflow: hidden;
     scrollbar-gutter: stable;
+    /* El lugar de la barra de desplazamiento queda tan oscuro como el resto del fondo. */
+    background: #808080;
   }
 
   body {
     min-width: 320px;
+    background: #fff;
     margin: 0;
   }
 
@@ -59,8 +62,8 @@
   }
 
   /*
-    Un solo sistema: esquinas rectas, líneas finas y 48px de alto para botones, campos y selectores.
-    Así, lo que queda lado a lado siempre coincide.
+    Un solo sistema: botones y opciones con extremos redondos, como las letras del logotipo,
+    y 48px de alto para todo lo que se toca. Lo que queda lado a lado siempre coincide.
   */
   .btn {
     display: inline-flex;
@@ -69,6 +72,7 @@
     justify-content: center;
     gap: 0.5rem;
     border: 1px solid transparent;
+    border-radius: 1.5rem;
     padding: 0.5rem 1.5rem;
     font-size: 0.9375rem;
     font-weight: 500;
@@ -77,43 +81,67 @@
     transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   }
 
+  .btn > svg {
+    flex-shrink: 0;
+  }
+
   .btn:disabled {
     opacity: 0.4;
   }
 
   .btn-primario {
-    border-color: var(--color-neutral-950);
     background: var(--color-neutral-950);
     color: #fff;
   }
 
   .btn-primario:hover:not(:disabled) {
-    background: #fff;
-    color: var(--color-neutral-950);
+    background: var(--color-neutral-700);
   }
 
   .btn-secundario {
-    border-color: var(--color-neutral-950);
+    border-color: var(--color-neutral-300);
     background: #fff;
     color: var(--color-neutral-950);
   }
 
   .btn-secundario:hover:not(:disabled) {
-    background: var(--color-neutral-950);
-    color: #fff;
+    border-color: var(--color-neutral-950);
+  }
+
+  /* Acciones de apoyo: se distinguen sin competir con la principal. */
+  .btn-suave {
+    background: var(--color-neutral-100);
+    color: var(--color-neutral-950);
+  }
+
+  .btn-suave:hover:not(:disabled) {
+    background: var(--color-neutral-200);
   }
 
   /* Sobre fondo negro */
   .btn-claro {
-    border-color: #fff;
     background: #fff;
     color: var(--color-neutral-950);
     outline-color: #fff;
   }
 
   .btn-claro:hover:not(:disabled) {
-    background: transparent;
-    color: #fff;
+    background: var(--color-neutral-300);
+  }
+
+  .btn-icono {
+    display: inline-flex;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: background-color 0.2s;
+  }
+
+  .btn-icono:hover {
+    background: rgb(128 128 128 / 0.18);
   }
 
   .enlace {
@@ -121,14 +149,16 @@
     min-height: 2.75rem;
     align-items: center;
     justify-content: center;
+    gap: 0.375rem;
     font-size: 0.875rem;
     text-decoration: underline;
+    text-decoration-color: var(--color-neutral-400);
     text-decoration-thickness: 1px;
     text-underline-offset: 5px;
   }
 
   .enlace:hover:not(:disabled) {
-    text-decoration-thickness: 2px;
+    text-decoration-color: currentColor;
   }
 
   .enlace:disabled {
@@ -141,9 +171,9 @@
     width: 100%;
     min-height: 3rem;
     border: 1px solid var(--color-neutral-400);
-    border-radius: 0;
+    border-radius: 0.75rem;
     background-color: #fff;
-    padding: 0.625rem 0.875rem;
+    padding: 0.625rem 1rem;
     color: var(--color-neutral-950);
     font-size: 1rem;
     transition: border-color 0.15s, box-shadow 0.15s;
@@ -152,6 +182,7 @@
   select.campo {
     appearance: none;
     padding-right: 2.5rem;
+    text-overflow: ellipsis;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a0a0a' stroke-width='1.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 0.75rem center;
     background-repeat: no-repeat;
@@ -175,6 +206,7 @@
 
   .campo:disabled,
   input.campo:read-only {
+    border-color: var(--color-neutral-300);
     background-color: var(--color-neutral-100);
     color: var(--color-neutral-600);
   }
@@ -187,29 +219,44 @@
     font-weight: 500;
   }
 
+  /* Hoja blanca sobre el gris de la compra, la cuenta y la administración. */
   .panel {
-    border: 1px solid var(--color-neutral-300);
+    border-radius: 1.25rem;
     background: #fff;
+  }
+
+  .foto {
+    border-radius: 0.75rem;
+    background: var(--color-neutral-200);
+    object-fit: cover;
+  }
+
+  /* Los nombres se cargan a mano, a veces en minúscula: se muestran siempre igual. */
+  .nombre {
+    display: block;
+  }
+
+  .nombre::first-letter {
+    text-transform: uppercase;
   }
 
   /* Avisos en blanco, negro y gris. El rojo queda solo para errores. */
   .aviso {
-    border: 1px solid var(--color-neutral-300);
+    border-radius: 0.75rem;
     background: var(--color-neutral-100);
-    padding: 0.75rem 0.875rem;
+    padding: 0.75rem 1rem;
     color: var(--color-neutral-950);
     font-size: 0.875rem;
     line-height: 1.5;
   }
 
   .aviso-error {
-    border-color: var(--color-red-700);
-    background: #fff;
-    color: var(--color-red-700);
+    background: var(--color-red-50);
+    color: var(--color-red-800);
   }
 
   .aviso-atencion {
-    border-color: var(--color-neutral-950);
+    background: var(--color-neutral-200);
   }
 
   .insignia {
@@ -218,22 +265,24 @@
     align-items: center;
     justify-content: center;
     border: 1px solid var(--color-neutral-950);
-    padding: 0 0.625rem;
+    border-radius: 1rem;
+    padding: 0 0.75rem;
     font-size: 0.75rem;
     font-weight: 500;
     white-space: nowrap;
   }
 
-  /* Opciones: colores, variantes y solapas. */
+  /* Opciones: colores, variantes y filtros. */
   .opcion {
     display: inline-flex;
-    min-height: 3rem;
+    min-height: 2.75rem;
     align-items: center;
     justify-content: center;
     gap: 0.375rem;
-    border: 1px solid var(--color-neutral-400);
+    border: 1px solid var(--color-neutral-300);
+    border-radius: 1.5rem;
     background: #fff;
-    padding: 0.25rem 1rem;
+    padding: 0.25rem 1.125rem;
     color: var(--color-neutral-950);
     font-size: 0.9375rem;
     text-align: center;
@@ -252,24 +301,39 @@
 
   .opcion:disabled {
     border-color: var(--color-neutral-200);
-    color: var(--color-neutral-400);
+    color: var(--color-neutral-500);
     text-decoration: line-through;
   }
 
-  /* Solapas de igual ancho, unidas entre sí. */
+  /* Solapas de igual ancho dentro de una misma pieza. */
   .solapas {
     display: grid;
     grid-auto-columns: 1fr;
     grid-auto-flow: column;
+    border-radius: 1.75rem;
+    background: var(--color-neutral-200);
+    padding: 0.25rem;
   }
 
   .solapas > .opcion {
-    border-color: var(--color-neutral-950);
-    padding-inline: 0.25rem;
+    border-color: transparent;
+    background: transparent;
+    padding-inline: 0.5rem;
   }
 
-  .solapas > .opcion + .opcion {
-    border-left-width: 0;
+  .solapas > .opcion:is([aria-pressed="true"], [aria-current]) {
+    background: var(--color-neutral-950);
+  }
+}
+
+/* Alto de la barra inferior del celular: lo usan el pie y los avisos fijos para no quedar tapados. */
+.con-barra {
+  --barra: 0px;
+}
+
+@media (width < 64rem) {
+  .con-barra {
+    --barra: 4rem;
   }
 }
 
@@ -280,7 +344,7 @@
   }
 }
 
-/* Diálogos nativos: carrito lateral y ficha de producto. */
+/* Diálogos nativos: menú, carrito y ficha de producto. */
 dialog::backdrop {
   background: rgb(0 0 0 / 0.5);
 }
@@ -292,10 +356,6 @@ dialog::backdrop {
 
   .entra-lateral[open] {
     animation: entrar-lateral 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .entra-izquierda[open] {
-    animation: entrar-izquierda 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .entra-abajo[open] {
@@ -315,12 +375,6 @@ dialog::backdrop {
 @keyframes aparecer {
   from {
     opacity: 0;
-  }
-}
-
-@keyframes entrar-izquierda {
-  from {
-    transform: translateX(-100%);
   }
 }
 

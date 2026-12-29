@@ -42,7 +42,7 @@ export function PagoTransferencia({ pedidoId, monto, whatsappUrl, onInformada }:
       <button type="button" onClick={() => void informar()} disabled={avisando} className="btn btn-primario w-full">
         {avisando ? 'Registrando aviso...' : error ? 'Reintentar aviso' : 'Ya transferí'}
       </button>
-      <p className="text-center text-sm text-neutral-600">
+      <p className="text-sm leading-relaxed text-neutral-600">
         {whatsappUrl
           ? 'Se abrirá WhatsApp para que adjuntes el comprobante. '
           : 'Guardá la referencia y el comprobante. '}

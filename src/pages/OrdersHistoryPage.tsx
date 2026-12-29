@@ -14,6 +14,9 @@ import { navegar } from '../hooks/useRuta';
 import { CabeceraCuenta } from '../components/CabeceraCuenta';
 import { PagoTransferencia } from '../components/PagoTransferencia';
 
+/** Recorrido de un pedido, para mostrar cuánto avanzó. */
+const etapas: EstadoPedido[] = ['pendiente', 'pagado', 'preparando', 'entregado'];
+
 interface PedidoHistorial {
   id: string;
   metodo_pago: string;
@@ -75,14 +78,14 @@ export function OrdersHistoryPage({ perfil }: { perfil: Perfil }) {
   };
 
   return (
-    <section className="mx-auto max-w-3xl px-4 pb-20 pt-10 sm:px-6 sm:pb-28 sm:pt-16">
+    <section className="mx-auto max-w-3xl px-3 pb-12 pt-6 sm:px-6 sm:pb-24 sm:pt-12">
       <CabeceraCuenta titulo="Mis pedidos" actual="pedidos" perfil={perfil} />
 
-      <div className="space-y-5">
+      <div className="space-y-3 sm:space-y-4">
         {cargando ? (
-          <div role="status" className="space-y-4">
+          <div role="status" className="space-y-3 sm:space-y-4">
             {[1, 2].map((n) => (
-              <div key={n} className="panel h-44 animate-pulse bg-neutral-100" />
+              <div key={n} className="panel h-44 animate-pulse" />
             ))}
             <span className="sr-only">Cargando pedidos...</span>
           </div>
@@ -90,7 +93,7 @@ export function OrdersHistoryPage({ perfil }: { perfil: Perfil }) {
           <p role="alert" className="aviso aviso-error">{error}</p>
         ) : pedidos.length === 0 ? (
           <div className="panel px-6 py-14 text-center">
-            <h2 className="font-semibold">Todavía no hay pedidos</h2>
+            <h2 className="titulo text-xl">Todavía no hay pedidos</h2>
             <p className="mt-1 text-neutral-600">Cuando hagas una compra, vas a poder seguirla desde acá.</p>
             <button type="button" onClick={() => navegar('catalogo')} className="btn btn-primario mt-6 w-full max-w-72">
               Ver la colección
@@ -114,11 +117,19 @@ export function OrdersHistoryPage({ perfil }: { perfil: Perfil }) {
                   </span>
                 </div>
 
-                <ul className="mt-4 divide-y divide-neutral-200 border-y border-neutral-200">
+                {p.estado !== 'cancelado' && (
+                  <div aria-hidden="true" className="mt-4 grid grid-cols-4 gap-1.5">
+                    {etapas.map((etapa, indice) => (
+                      <span key={etapa} className={`h-1 rounded-full ${indice <= etapas.indexOf(p.estado) ? 'bg-neutral-950' : 'bg-neutral-200'}`} />
+                    ))}
+                  </div>
+                )}
+
+                <ul className="mt-4 divide-y divide-neutral-200 border-b border-neutral-200">
                   {p.pedido_items.map((it) => (
                     <li key={it.id} className="flex items-start justify-between gap-3 py-3 text-sm">
                       <div className="min-w-0">
-                        <p className="font-medium">{it.nombre_producto}</p>
+                        <p className="nombre font-medium">{it.nombre_producto}</p>
                         <p className="text-neutral-600">{describirVariante(it)} · ×{it.cantidad}</p>
                       </div>
                       <span className="shrink-0 tabular-nums">{formatPrice(it.precio_unitario * it.cantidad)}</span>
@@ -133,7 +144,7 @@ export function OrdersHistoryPage({ perfil }: { perfil: Perfil }) {
                     {etiquetaPedido(p.tipo_entrega)}
                     {p.tipo_entrega === 'envio' && p.direccion_envio ? `: ${p.direccion_envio}` : ''}
                   </p>
-                  <p className="shrink-0 text-lg font-semibold tabular-nums">{formatPrice(Number(p.total))}</p>
+                  <p className="shrink-0 text-xl font-semibold tabular-nums">{formatPrice(Number(p.total))}</p>
                 </div>
 
                 {esperaTransferencia && (p.transferencia_informada_at ? (

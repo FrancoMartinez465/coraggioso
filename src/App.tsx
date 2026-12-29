@@ -46,7 +46,7 @@ function Cargando() {
 
 function Aviso({ titulo, texto, children }: { titulo: string; texto: string; children: ReactNode }) {
   return (
-    <section className="mx-auto max-w-md space-y-4 px-5 py-24 text-center">
+    <section className="mx-auto max-w-md space-y-4 px-5 py-24 text-center sm:py-32">
       <h1 className="titulo text-2xl">{titulo}</h1>
       <p className="text-neutral-600">{texto}</p>
       {children}
@@ -147,15 +147,16 @@ export default function App() {
 
   return (
     <CartProvider>
-      <div className="flex min-h-dvh flex-col">
+      <div className={`flex min-h-dvh flex-col ${ruta === 'checkout' ? '' : 'con-barra'}`}>
         <Navbar rutaActual={ruta} categoria={categoria} onNavigate={navegar} perfil={perfil} onLogout={handleLogout} />
         <CartDrawer onCheckout={() => navegar('checkout')} onVerCatalogo={irAlCatalogo} />
-        <main className="flex-1">
+        {/* Compra, cuenta y administración van sobre gris, para que cada bloque blanco se lea por separado. */}
+        <main className={`flex-1 ${ruta === 'catalogo' || ruta === 'login' ? '' : 'bg-neutral-100'}`}>
           <LimiteError key={ruta}>
             <Suspense fallback={<Cargando />}>{contenido()}</Suspense>
           </LimiteError>
         </main>
-        <Footer perfil={perfil} compacto={ruta === 'checkout' || ruta === 'admin'} />
+        <Footer perfil={perfil} compacto={['checkout', 'admin', 'login'].includes(ruta)} />
       </div>
     </CartProvider>
   );

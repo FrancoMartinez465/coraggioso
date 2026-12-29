@@ -66,11 +66,11 @@ export function AdminProducto({
         <img
           src={producto.imagen_url}
           alt=""
-          className={`aspect-[4/5] w-18 shrink-0 self-start bg-neutral-100 object-cover ${producto.activo ? '' : 'opacity-50'}`}
+          className={`foto aspect-[4/5] w-18 shrink-0 self-start ${producto.activo ? '' : 'opacity-50'}`}
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
-            <h3 className="font-semibold leading-snug">{producto.nombre}</h3>
+            <h3 className="nombre font-semibold leading-snug">{producto.nombre}</h3>
             <span className="shrink-0 font-semibold tabular-nums">{formatPrice(Number(producto.precio))}</span>
           </div>
           <p className="mt-0.5 text-sm text-neutral-600">
@@ -81,12 +81,12 @@ export function AdminProducto({
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
-        <button type="button" onClick={onEditar} className="btn btn-secundario px-1 text-sm">Editar</button>
-        <button type="button" disabled={guardando} onClick={() => void ejecutar(onCambiarPublicacion)} className="btn btn-secundario px-1 text-sm">
+        <button type="button" onClick={onEditar} className="btn btn-suave px-1 text-sm">Editar</button>
+        <button type="button" disabled={guardando} onClick={() => void ejecutar(onCambiarPublicacion)} className="btn btn-suave px-1 text-sm">
           {producto.activo ? 'Ocultar' : 'Publicar'}
         </button>
-        <button type="button" aria-expanded={agregando} onClick={() => setAgregando((valor) => !valor)} className="btn btn-secundario px-1 text-sm">
-          Agregar variante
+        <button type="button" aria-expanded={agregando} onClick={() => setAgregando((valor) => !valor)} className="btn btn-suave px-1 text-sm">
+          Variante +
         </button>
       </div>
 
@@ -109,7 +109,7 @@ export function AdminProducto({
       </ul>
 
       {agregando && (
-        <form onSubmit={guardarVariante} className="mt-4 grid grid-cols-2 items-end gap-3 bg-neutral-100 p-4 sm:grid-cols-4">
+        <form onSubmit={guardarVariante} className="mt-4 grid grid-cols-2 items-end gap-3 rounded-2xl bg-neutral-100 p-4 sm:grid-cols-4">
           <label>
             <span className="etiqueta">Color</span>
             <input type="text" required value={color} onChange={(e) => setColor(e.target.value)} className="campo" />

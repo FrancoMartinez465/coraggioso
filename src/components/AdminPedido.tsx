@@ -9,6 +9,7 @@ import {
 } from '../lib/pedidos';
 import { vencimientoTransferencia } from '../lib/reglasPedido';
 import { crearLinkWhatsappCliente } from '../lib/whatsapp';
+import { IconoMensaje, IconoTelefono } from './Iconos';
 
 export interface PedidoAdmin {
   id: string;
@@ -81,12 +82,12 @@ export function AdminPedido({ pedido: p, ahora, guardando, onCambiarEstado }: Ad
       </div>
 
       <div className={`mt-4 grid gap-3 ${linkWhatsapp ? 'grid-cols-2' : ''}`}>
-        <a href={`tel:${p.cliente_telefono.replace(/[^\d+]/g, '')}`} className="btn btn-secundario px-2">
-          Llamar
+        <a href={`tel:${p.cliente_telefono.replace(/[^\d+]/g, '')}`} className="btn btn-suave px-2">
+          <IconoTelefono /> Llamar
         </a>
         {linkWhatsapp && (
-          <a href={linkWhatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-secundario px-2">
-            WhatsApp
+          <a href={linkWhatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-suave px-2">
+            <IconoMensaje /> WhatsApp
           </a>
         )}
       </div>
@@ -99,7 +100,7 @@ export function AdminPedido({ pedido: p, ahora, guardando, onCambiarEstado }: Ad
         {p.pedido_items.map((it) => (
           <li key={it.id} className="flex items-center justify-between gap-3 py-3 text-sm">
             <p>
-              <span className="font-medium">{it.nombre_producto}</span>{' '}
+              <span className="nombre font-medium">{it.nombre_producto}</span>{' '}
               <span className="text-neutral-600">{describirVariante(it)}</span>
             </p>
             <span className="shrink-0 font-semibold tabular-nums">×{it.cantidad}</span>

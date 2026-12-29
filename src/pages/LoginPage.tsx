@@ -258,7 +258,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   };
 
   return (
-    <section className="grid lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-2">
+    <section className="grid lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-2">
       <div className="relative flex items-center overflow-hidden bg-neutral-950">
         <CueroConLogo encuadre="12 170 1146 470" className="block aspect-[1146/470] w-full lg:hidden" />
         <div className="relative hidden w-full lg:block">
@@ -268,10 +268,11 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
         </div>
       </div>
 
-      <div className="flex items-center justify-center px-5 py-10 sm:px-8 sm:py-16">
+      {/* En el celular el formulario sube como una hoja sobre el cuero. */}
+      <div className="relative flex justify-center px-5 pb-12 pt-6 max-lg:-mt-6 max-lg:rounded-t-3xl max-lg:bg-white sm:px-8 sm:py-14 lg:items-center">
         <div className="w-full max-w-md">
           {!esperandoCodigo && !modoRecuperacion && (
-            <div role="group" aria-label="Acceso" className="solapas mb-10">
+            <div role="group" aria-label="Acceso" className="solapas mb-7 sm:mb-10">
               <button type="button" aria-pressed={!modoRegistro} onClick={() => cambiarModo(false)} className="opcion">
                 Ingresar
               </button>
@@ -280,8 +281,8 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
               </button>
             </div>
           )}
-          <div className="mb-8 text-center">
-            <h1 className="titulo text-3xl">
+          <div className="mb-6 sm:mb-8">
+            <h1 className="titulo text-2xl sm:text-3xl">
               {esperandoCodigo
                 ? 'Revisá tu correo'
                 : modoRecuperacion
@@ -290,7 +291,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                     : codigoRecuperacionEnviado ? 'Confirmá el código' : 'Recuperar contraseña'
                   : modoRegistro ? 'Sumate a Coraggioso' : 'Hola de nuevo'}
             </h1>
-            <p className="mx-auto mt-3 max-w-sm leading-relaxed text-neutral-600">
+            <p className="mt-2 leading-relaxed text-neutral-600">
               {esperandoCodigo
                 ? 'Te enviamos un código para confirmar tu cuenta.'
                 : modoRecuperacion
@@ -307,9 +308,9 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
 
           {esperandoCodigo ? (
             <form onSubmit={handleVerificarCodigo} className="space-y-6">
-              {mensaje && <p role="status" className="aviso text-center">{mensaje}</p>}
+              {mensaje && <p role="status" className="aviso">{mensaje}</p>}
               <div>
-                <label htmlFor="codigo-otp" className="etiqueta text-center">
+                <label htmlFor="codigo-otp" className="etiqueta">
                   Código del correo
                 </label>
                 <input
@@ -324,7 +325,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                   placeholder="••••••••"
                   className="campo text-center font-mono text-xl tracking-[0.3em]"
                 />
-                <p className="mt-2 text-center text-xs text-neutral-600">Copialo tal como aparece en el correo, sin espacios.</p>
+                <p className="mt-2 text-xs text-neutral-600">Copialo tal como aparece en el correo, sin espacios.</p>
               </div>
               {error && <p role="alert" className="aviso aviso-error">{error}</p>}
               <button
@@ -335,7 +336,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
                 {cargando ? 'Verificando...' : 'Verificar y entrar'}
               </button>
               <div>
-                <p className="mb-3 text-center text-sm text-neutral-600">¿No encontrás el correo?</p>
+                <p className="mb-3 text-sm text-neutral-600">¿No encontrás el correo?</p>
                 <div className="grid grid-cols-2 gap-3">
                   <button type="button" disabled={cargando} onClick={handleReenviarCodigo} className="btn btn-secundario px-2">
                     {cargando ? 'Enviando...' : 'Reenviar código'}
@@ -365,7 +366,7 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
               }
               className="space-y-5"
             >
-              {mensaje && <p role="status" className="aviso text-center">{mensaje}</p>}
+              {mensaje && <p role="status" className="aviso">{mensaje}</p>}
               {codigoRecuperacionEnviado && <PasosClave paso={codigoRecuperacionValidado ? 2 : 1} />}
               <div>
                 <label htmlFor="email-recuperacion" className="etiqueta">Correo electrónico</label>
